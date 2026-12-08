@@ -82,6 +82,7 @@ class TZState(BaseModel):
     retries: dict[str, int] = Field(default_factory=dict)
     shown_warnings: list[str] = Field(default_factory=list)
     turns: int = 0
+    owner: str = ""  # sessiyanı yaradan brauzerin gizli kodunun hash-i (heç vaxt UI-a qaytarılmır)
 
 
 # ---------- LLM çıxarışı ----------
