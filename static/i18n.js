@@ -291,6 +291,8 @@
       'Nə əlavə etmək və ya dəyişmək istəyirsiniz? Özünüz yazın...': 'Что вы хотите добавить или изменить? Напишите сами...',
     },
   };
+  if (window.I18N_EXTRA) ['en', 'ru'].forEach((l) => Object.assign(UI[l], window.I18N_EXTRA[l]));
+
 
   const KEY = 'ai_tz_ui_lang';
   const norm = (s) => s.replace(/\s+/g, ' ').trim();
@@ -346,9 +348,7 @@
     document.documentElement.lang = lang;
     walk(document.body);
     document.querySelectorAll('template').forEach((t) => walk(t.content));
-    const titleKey = 'AI TZ Generatoru — Veb Layihələr üçün Texniki Tapşırıq Hazırlayıcısı';
-    document.title = lang === 'az' ? titleKey : (UI[lang][titleKey] || titleKey);
-    document.querySelectorAll('.lang-btn').forEach((b) => b.classList.toggle('active', b.dataset.lang === lang));
+        document.querySelectorAll('.lang-btn').forEach((b) => b.classList.toggle('active', b.dataset.lang === lang));
   }
 
   function setLang(l, persist = true) {

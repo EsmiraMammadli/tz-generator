@@ -1,0 +1,178 @@
+# 166 Tech biliklər bazası. MƏNBƏ: https://166tech.az/ (xidmət təsvirləri, tez-tez verilən suallar, əlaqə məlumatları).
+# Bu fayl həm söhbət köməkçisinin (LLM sistem prompt-u və açarsız izah rejimi), həm də ana səhifənin mənbəyidir.
+# Burada olmayan şirkət iddiaları (qiymət, müddət, zəmanət, texnologiya) uydurulmur. Dəyişiklik üçün yalnız bu faylı redaktə edin.
+company:
+  name: 166 Tech
+  site: https://166tech.az
+  phone: '(+994) 50 224 73 00'
+  email: info@166tech.az
+  stats: {projects: '120+', clients: '90+'}
+  # Saytda açıq yazılan texniki yanaşma: şablonsuz, 0-dan kodlaşdırma, PHP (Laravel), responsive dizayn
+  practice:
+    az: 'Saytlar hazır şablon olmadan, hər müştəri üçün özəl dizaynla sıfırdan kodlaşdırılır; proqramlaşdırma dili PHP (Laravel)-dir. Saytlar responsive dizayna malikdir (telefon, planşet və kompüter).'
+    en: 'Websites are coded from scratch with a custom design for each client, without ready-made templates; the programming language is PHP (Laravel). Websites are responsive (phone, tablet and desktop).'
+    ru: 'Сайты разрабатываются с нуля, без готовых шаблонов, с индивидуальным дизайном для каждого клиента; язык программирования PHP (Laravel). Сайты адаптивны (телефон, планшет и компьютер).'
+services:
+  website:
+    url: https://166tech.az/veb-saytlarin-hazirlanmasi
+    title: {az: Saytların hazırlanması, en: Website development, ru: Разработка сайтов}
+    text:
+      az: 'Korporativ sayt, xidmət kataloqu və onlayn mağaza üçün struktur, dizayn və idarəetməni bir layihə planında birləşdiririk. Sifarişdən əvvəl saytın hansı müraciəti toplamalı olduğunu və kontenti kimin yeniləyəcəyini dəqiqləşdiririk.'
+      en: 'For a corporate site, a service catalog or an online store we combine structure, design and management in a single project plan. Before ordering we clarify what kind of inquiries the site should collect and who will update the content.'
+      ru: 'Для корпоративного сайта, каталога услуг и интернет-магазина мы объединяем структуру, дизайн и управление в одном плане проекта. Перед заказом уточняем, какие обращения должен собирать сайт и кто будет обновлять контент.'
+    tags: [Landing Page, Blog, E-commerce, Business]
+  erp_crm:
+    url: https://166tech.az/erp-sistemlerinin-hazirlanmasi
+    title: {az: ERP / CRM sistemlərinin hazırlanması, en: ERP / CRM development, ru: Разработка ERP / CRM-систем}
+    text:
+      az: 'ERP proqramı satış, anbar, maliyyə və əməkdaş məlumatlarını əlaqələndirmək üçün seçilir. İlk mərhələdə ən çox təkrar əməliyyat yaradan prosesi müəyyən edib modulların məlumat mübadiləsini planlaşdırırıq.'
+      en: 'An ERP system is chosen to connect sales, warehouse, finance and employee data. In the first phase we identify the process that creates the most repeated operations and plan how the modules exchange data.'
+      ru: 'ERP-систему выбирают, чтобы связать данные о продажах, складе, финансах и сотрудниках. На первом этапе мы определяем процесс с наибольшим числом повторяющихся операций и планируем обмен данными между модулями.'
+    tags: [ERP, CRM, HRM, POS]
+  mobile:
+    url: https://166tech.az/mobil-tetbiqlerin-hazirlanmasi
+    title: {az: Mobil tətbiqlərin hazırlanması, en: Mobile app development, ru: Разработка мобильных приложений}
+    text:
+      az: 'Android və iOS tətbiqi üçün istifadəçi, əməkdaş və idarəçi ssenarilərini birlikdə planlaşdırırıq. MVP seçimi ilkin versiyada ən vacib funksiyanı yoxlamağa, əlavə imkanları isə nəticəyə görə mərhələləndirməyə kömək edir.'
+      en: 'For Android and iOS apps we plan the user, employee and administrator scenarios together. Choosing an MVP lets you test the most important feature in the first version and phase additional features based on the results.'
+      ru: 'Для приложений Android и iOS мы вместе планируем сценарии пользователей, сотрудников и администраторов. Выбор MVP помогает проверить самую важную функцию в первой версии, а дополнительные возможности вводить поэтапно по результатам.'
+    tags: [Android, iOS, MVP]
+  email:
+    url: https://166tech.az/korporativ-email-hazirlanmasi
+    title: {az: Korporativ email xidməti, en: Corporate e-mail service, ru: Корпоративная почта}
+    text:
+      az: 'Şirkət domeni ilə email açılması poçt qutusundan əlavə DNS qeydlərinin, istifadəçi cihazlarının və keçid planının düzgün qurulmasını tələb edir. Mövcud yazışmaların köçürülməsi və məktubların çatması ayrıca yoxlanılır.'
+      en: 'Opening e-mail on a company domain requires more than a mailbox: DNS records, user devices and the migration plan must be set up correctly. Migration of existing mail and message delivery are checked separately.'
+      ru: 'Открытие почты на домене компании требует не только почтового ящика, но и правильной настройки DNS-записей, устройств пользователей и плана перехода. Перенос существующей переписки и доставка писем проверяются отдельно.'
+    tags: [DNS, Migration, Backup]
+  support:
+    url: https://166tech.az/saytlara-texniki-destek
+    title: {az: Saytlara texniki dəstək, en: Website technical support, ru: Техническая поддержка сайтов}
+    text:
+      az: 'Hər növ saytlar üçün texniki dəstək xidməti göstəririk: saytın sürətinin optimallaşdırılması, mövcud kod xətalarının aradan qaldırılması, yeni funksiyaların yazılması və saytın 24/7 fasiləsiz işləməsinin təmin edilməsi.'
+      en: 'We provide technical support for all types of websites: speed optimisation, fixing existing code errors, developing new features and keeping the site running 24/7.'
+      ru: 'Мы оказываем техническую поддержку сайтов любого типа: оптимизация скорости, устранение ошибок в коде, разработка новых функций и обеспечение бесперебойной работы сайта 24/7.'
+    tags: [Speed, Security, Backup]
+  payment:
+    url: https://166tech.az/odenis-sistemlerinin-inteqrasiyasi
+    title: {az: Onlayn ödəniş inteqrasiyası, en: Online payment integration, ru: Интеграция онлайн-оплаты}
+    text:
+      az: 'Müxtəlif ödəniş sistemlərini saytınıza və ya mobil tətbiqinizə qoşuruq; istənilən bankın ödəniş sistemini inteqrasiya edə bilirik. İnteqrasiya üçün provayder hesabı, texniki sənədlər, API məlumatları, təhlükəsizlik tələbləri və test mühiti hazırlanmalıdır.'
+      en: 'We connect various payment systems to your website or mobile app; we can integrate the payment system of any bank. Integration requires a provider account, technical documents, API details, security requirements and a test environment.'
+      ru: 'Мы подключаем различные платёжные системы к вашему сайту или мобильному приложению; можем интегрировать платёжную систему любого банка. Для интеграции нужны аккаунт провайдера, техническая документация, данные API, требования безопасности и тестовая среда.'
+    tags: [API, Cards, Refunds]
+  uiux:
+    url: https://166tech.az/veb-sayt-dizayni-uiux
+    title: {az: UX/UI və veb sayt dizaynı, en: UX/UI and website design, ru: UX/UI и дизайн сайтов}
+    text:
+      az: 'UX/UI dizaynında məqsəd istifadəçinin məhsulu tapmasını, məlumatı anlamasını və müraciəti tamamlamasını asanlaşdırmaqdır. Ekranları hazırlamazdan əvvəl istifadəçi yolu, səhifələrin iyerarxiyası və mobil davranış planlaşdırılır.'
+      en: 'The goal of UX/UI design is to make it easier for users to find the product, understand the information and complete a request. Before the screens are made, the user path, the page hierarchy and mobile behaviour are planned.'
+      ru: 'Цель UX/UI-дизайна облегчить пользователю поиск продукта, понимание информации и завершение обращения. До создания экранов планируются путь пользователя, иерархия страниц и поведение на мобильных устройствах.'
+    tags: [Figma, Prototype, Mobile-first]
+  seo:
+    url: https://166tech.az/seo-xidmeti
+    title: {az: SEO xidməti, en: SEO service, ru: SEO-услуги}
+    text:
+      az: 'SEO iş planı saytın texniki vəziyyəti, rəqabət, hədəf sorğular, kontent ehtiyacı və biznes məqsədləri yoxlandıqdan sonra hazırlanır.'
+      en: 'The SEO plan is prepared after checking the technical state of the site, competition, target queries, content needs and business goals.'
+      ru: 'План SEO готовится после проверки технического состояния сайта, конкуренции, целевых запросов, потребности в контенте и бизнес-целей.'
+    tags: [Technical SEO, Content, Analytics]
+  branding:
+    url: https://166tech.az/loqo-hazirlanmasi
+    title: {az: Loqo hazırlanması və brend dizaynı, en: Logo and brand design, ru: Разработка логотипа и бренд-дизайн}
+    text:
+      az: 'Loqo hazırlanması brendin adı, auditoriyası və istifadə mühitləri ilə başlayır. Loqonun saytda, sosial şəbəkədə və çap materialında aydın görünməsi üçün forma, rəng və ölçü variantları birlikdə nəzərdən keçirilir.'
+      en: 'Logo design starts with the name of the brand, its audience and the environments where it is used. So that the logo is clear on a website, on social media and in print, shape, colour and size variants are considered together.'
+      ru: 'Разработка логотипа начинается с названия бренда, его аудитории и сред использования. Чтобы логотип был чётко виден на сайте, в соцсетях и в печати, вместе рассматриваются варианты формы, цвета и размера.'
+    tags: [Logo, Brand]
+advantages:
+- {title: {az: Dürüst kommunikasiya, en: Honest communication, ru: Честная коммуникация}, text: {az: Müştərilərlə ünsiyyətdə açıqlıq və şəffaflıq bizim standartlarımızdır., en: Openness and transparency in communication with clients are our standards., ru: Открытость и прозрачность в общении с клиентами наш стандарт.}}
+- {title: {az: Aydın iş prosesi, en: A clear work process, ru: Понятный рабочий процесс}, text: {az: 'Layihənin mərhələlərini, məsul şəxsləri və nəticələri əvvəlcədən aydın şəkildə təqdim edirik.', en: 'We present the stages of the project, the responsible people and the results clearly in advance.', ru: 'Мы заранее чётко представляем этапы проекта, ответственных лиц и результаты.'}}
+- {title: {az: Təhvil vaxtına zəmanət, en: Delivery date commitment, ru: Гарантия сроков сдачи}, text: {az: Layihələrin razılaşdırılmış təhvil tarixinə ciddi riayət edirik., en: We strictly keep to the agreed delivery date of projects., ru: Мы строго соблюдаем согласованную дату сдачи проектов.}}
+- {title: {az: Peşəkar təcrübə, en: Professional experience, ru: Профессиональный опыт}, text: {az: Bizim komandamız böyük təcrübəyə malik peşəkarlardır., en: Our team consists of experienced professionals., ru: Наша команда это опытные профессионалы.}}
+# Söhbətdə «X nədir?» sualına cavab (açarsız rejimdə birbaşa, LLM ilə kontekst kimi). kw: açar sözlər (üç dil).
+glossary:
+- id: erp
+  q: {az: 'ERP nədir?', en: 'What is ERP?', ru: 'Что такое ERP?'}
+  kw: [erp, enterprise resource, ресурс предприятия]
+  text:
+    az: 'ERP (Enterprise Resource Planning) müəssisənin satış, anbar, maliyyə, kadr və digər proseslərini bir sistemdə birləşdirən proqramdır.'
+    en: 'ERP (Enterprise Resource Planning) is software that combines a company''s sales, warehouse, finance, HR and other processes in one system.'
+    ru: 'ERP (Enterprise Resource Planning) это программа, объединяющая продажи, склад, финансы, кадры и другие процессы предприятия в одной системе.'
+- id: crm
+  kw: [crm]
+  text:
+    az: 'CRM müştəri bazasını, əlaqələri və müraciətləri bir yerdə saxlayıb satış prosesini izləməyə kömək edən sistemdir.'
+    en: 'CRM is a system that keeps the customer base, contacts and inquiries in one place and helps to track the sales process.'
+    ru: 'CRM это система, которая хранит базу клиентов, контакты и обращения в одном месте и помогает отслеживать процесс продаж.'
+- id: mvp
+  q: {az: 'MVP nədir?', en: 'What is an MVP?', ru: 'Что такое MVP?'}
+  kw: [mvp]
+  text:
+    az: 'MVP məhsulun ən vacib funksiyaları olan ilkin versiyasıdır; ideyanı tez yoxlamağa və əlavə imkanları nəticəyə görə mərhələləndirməyə kömək edir.'
+    en: 'An MVP is the first version of a product with only its most important features; it helps test the idea quickly and phase other features based on results.'
+    ru: 'MVP это первая версия продукта с самыми важными функциями; она помогает быстро проверить идею и вводить остальное поэтапно по результатам.'
+- id: domain
+  q: {az: 'Domen nədir?', en: 'What is a domain?', ru: 'Что такое домен?'}
+  kw: [domen, domain, домен]
+  text:
+    az: 'Domen saytınızın internetdəki ünvanıdır (məsələn, company.az).'
+    en: 'A domain is the address of your website on the internet (for example, company.com).'
+    ru: 'Домен это адрес вашего сайта в интернете (например, company.com).'
+- id: hosting
+  kw: [hostinq, hosting, хостинг]
+  text:
+    az: 'Hostinq saytın fayllarının və məlumatlarının saxlandığı və internetdə əlçatan olduğu serverdir.'
+    en: 'Hosting is the server where the files and data of a website are stored and made available on the internet.'
+    ru: 'Хостинг это сервер, на котором хранятся файлы и данные сайта и откуда они доступны в интернете.'
+- id: seo
+  q: {az: 'SEO nədir?', en: 'What is SEO?', ru: 'Что такое SEO?'}
+  kw: [seo]
+  text:
+    az: 'SEO axtarış motorlarında saytın daha yüksək görünməsi və daha çox təbii (orqanik) trafik gəlməsi üçün görülən işlərdir: açar sözlər, məzmun, texniki optimallaşdırma və s.'
+    en: 'SEO is the work done so that a site appears higher in search engines and gets more organic traffic: keywords, content, technical optimisation and so on.'
+    ru: 'SEO это работы, благодаря которым сайт выше отображается в поисковых системах и получает больше органического трафика: ключевые слова, контент, техническая оптимизация и т. д.'
+- id: responsive
+  q: {az: 'Sayt telefonda düzgün görünəcəkmi (responsive)?', en: 'Will the website look right on a phone (responsive)?', ru: 'Будет ли сайт корректно выглядеть на телефоне (адаптивность)?'}
+  kw: [responsive, mobil uyğun, adaptiv, адаптив]
+  text:
+    az: 'Responsive dizayn saytın telefon, planşet və kompüterin ekranına uyğunlaşaraq düzgün göründüyü deməkdir.'
+    en: 'Responsive design means the site adapts to the screen of a phone, tablet or computer and looks right on all of them.'
+    ru: 'Адаптивный дизайн означает, что сайт подстраивается под экран телефона, планшета или компьютера и везде выглядит правильно.'
+- id: api
+  kw: [api]
+  text:
+    az: 'API iki proqramın bir-biri ilə məlumat mübadiləsi etməsinin standart yoludur (məsələn, saytın ödəniş sistemi ilə əlaqəsi).'
+    en: 'An API is a standard way for two programs to exchange data (for example, a website talking to a payment system).'
+    ru: 'API это стандартный способ обмена данными между двумя программами (например, связь сайта с платёжной системой).'
+- id: dns
+  q: {az: 'DNS qeydləri nədir?', en: 'What are DNS records?', ru: 'Что такое DNS-записи?'}
+  kw: [dns]
+  text:
+    az: 'DNS qeydləri domenin e-poçtunun və saytının hara yönləndiriləcəyini göstərən texniki parametrlərdir. Düzgün qurulmasa, məktublar çatmaya bilər.'
+    en: 'DNS records are technical settings that tell where a domain''s mail and website should be directed. If they are set up incorrectly, messages may not be delivered.'
+    ru: 'DNS-записи это технические параметры, указывающие, куда направлять почту и сайт домена. Если они настроены неверно, письма могут не доходить.'
+- id: ssl
+  kw: [ssl, https]
+  text:
+    az: 'SSL sertifikatı (HTTPS) sayt ilə istifadəçi arasındakı məlumatı şifrələyir və brauzerdə təhlükəsizlik işarəsi göstərir.'
+    en: 'An SSL certificate (HTTPS) encrypts the data between the site and the user and shows a security sign in the browser.'
+    ru: 'SSL-сертификат (HTTPS) шифрует данные между сайтом и пользователем и показывает значок безопасности в браузере.'
+- id: admin_panel
+  kw: [admin panel, admin-panel, админ-панел, админ панел, idarəetmə paneli]
+  text:
+    az: 'Admin panel saytın və ya sistemin məzmununu proqramçısız özünüzün dəyişə biləcəyiniz idarəetmə səhifəsidir.'
+    en: 'An admin panel is a management page where you can change the content of a site or system yourself, without a developer.'
+    ru: 'Админ-панель это страница управления, где вы сами, без разработчика, можете менять содержимое сайта или системы.'
+- id: landing
+  kw: [landing, lending, лендинг]
+  text:
+    az: 'Landing page bir təklifə həsr olunmuş tək səhifəli saytdır: təklif, üstünlüklər və müraciət forması bir yerdədir.'
+    en: 'A landing page is a single-page site devoted to one offer: the offer, advantages and an inquiry form in one place.'
+    ru: 'Лендинг это одностраничный сайт, посвящённый одному предложению: предложение, преимущества и форма обращения в одном месте.'
+- id: wms
+  kw: [wms]
+  text:
+    az: 'WMS anbar idarəetmə sistemidir: mal qəbulu, yerləşdirmə, qalıq və göndərişin uçotunu aparır.'
+    en: 'A WMS is a warehouse management system: it tracks goods receipt, placement, stock and shipment.'
+    ru: 'WMS это система управления складом: учитывает приёмку, размещение, остатки и отгрузку товаров.'

@@ -4,11 +4,16 @@ from __future__ import annotations
 from datetime import date
 from typing import Any
 
-from . import catalog, i18n, rules
+from . import catalog, config, i18n, rules
 from .schemas import TZState
 
-def sections_titles() -> dict[int, str]:
-    return {n: i18n.t(f"sec{n}") for n in range(1, 11)}
+
+def sections_titles(service: str | None = None) -> dict[int, str]:
+    out = {}
+    for n in range(1, 11):
+        key = f"sec{n}_{service}"
+        out[n] = i18n.t(key if key in i18n.S else f"sec{n}")
+    return out
 
 
 NEEDS_STRUCTURE = {5, 6, 7, 8, 10}
@@ -68,7 +73,8 @@ def page_tree(state: TZState) -> list[dict]:
 
 
 def _status(state: TZState, sec: int) -> str:
-    if sec == 3:
+    structured = rules.uses_structure(state)
+    if sec == 3 and structured:
         if state.structure_confirmed:
             return "completed"
         return "in_progress" if state.structure.pages else "pending"
@@ -78,7 +84,7 @@ def _status(state: TZState, sec: int) -> str:
         base = "completed" if len(done) == len(req) else ("in_progress" if done else "pending")
     else:
         base = "completed"
-    if sec in NEEDS_STRUCTURE and not state.structure_confirmed:
+    if structured and sec in NEEDS_STRUCTURE and not state.structure_confirmed:
         base = "in_progress" if (base != "pending" or state.structure.pages) else "pending"
     return base
 
@@ -100,24 +106,29 @@ def progress(state: TZState) -> int:
     req = rules.applicable_fields(state)  # soruşulan bütün sahələr (loqo/rəng daxil)
     done = sum(1 for f in req if rules.field_filled(state, f))
     pages = state.structure.pages
-    total = len(req) + 1 + sum(1 for c in state.custom_items) + len(pages)
+    structured = rules.uses_structure(state)
+    total = len(req) + (1 if structured else 0) + sum(1 for c in state.custom_items) + len(pages)
     cust_done = sum(1 for c in state.custom_items
                     if all(q in c.answers for q in catalog.questions_cfg()["custom_questions"]))
-    done += (1 if state.structure_confirmed else 0) + cust_done
+    done += (1 if (structured and state.structure_confirmed) else 0) + cust_done
     done += sum(1 for p in pages if p.content_status != "pending")
     return int(round(100 * done / total)) if total else 0
 
 
 def build_tz(state: TZState) -> dict:
     i18n.set_lang(state.language)
-    SECTIONS = sections_titles()
-    d = rules.derive(state)
+    svc = rules.service_of(state)
+    SECTIONS = sections_titles(svc)
+    # xidmət hələ məlum deyilsə heç bir tövsiyə göstərilmir (boş layihədə «PHP (Laravel)...» çıxmasın)
+    d = rules.derive(state) if svc else {"tech": [], "functional": [], "security": [], "platform": None, "platform_why": ""}
     est = rules.estimate(state)
+    show_est = config.SHOW_ESTIMATES and svc in (None, "website")
     warnings = rules.check_contradictions(state)
     sections: dict[int, list[dict]] = {n: _field_items(state, n) for n in SECTIONS}
 
     # 2: platforma
-    sections[2].insert(0, _item(i18n.t("platform_label"), f"{d['platform']}. {d['platform_why']}", "calculated"))
+    if d["platform"]:
+        sections[2].insert(0, _item(i18n.t("platform_label"), f"{d['platform']}. {d['platform_why']}", "calculated"))
     # 4: brend bələdçisi (PDF) sahə deyil, yüklənmiş fayldır
     guides = [f.filename for f in state.files if f.kind == "guide"]
     if guides:
@@ -127,7 +138,9 @@ def build_tz(state: TZState) -> dict:
         mods = ", ".join(m.description if m.kind == "custom" else catalog.module_title(m.type) for m in p.modules)
         tag = i18n.t("tag_manual") if any(m.kind == "custom" for m in p.modules) else ""
         content = f" {i18n.t('content_line', text=p.content)}" if p.content_status == "answered" and p.content else ""
-        sections[3].append(_item(p.name, (f"{p.purpose}. " if p.purpose else "") + i18n.t("modules_line", mods=mods or "—") + tag + content,
+        mods_txt = i18n.t("modules_line", mods=mods or "—") if (mods or svc in (None, "website")) else ""
+        body = ((f"{p.purpose}. " if p.purpose else "") + mods_txt + tag + content).strip()
+        sections[3].append(_item(p.name, body,
                                  "open" if p.content_status == "open" else p.source,
                                  page_id=p.id, editable=True, input_type="page_content"))
     for m in state.structure.global_features:
@@ -138,8 +151,8 @@ def build_tz(state: TZState) -> dict:
     sections[5] += [_item(rq, x, "template", req=True) for x in d["tech"]]
     sections[6] += [_item(rq, x, "template", req=True) for x in d["functional"]]
     sections[7] += [_item(rq, x, "template", req=True) for x in d["security"]]
-    # 8: çatdırılma
-    if state.structure.pages:
+    # 8: çatdırılma (hesablama yalnız SHOW_ESTIMATES=1 olanda; əks halda yalnız müştərinin istədiyi müddət)
+    if show_est and state.structure.pages:
         lo, hi = est["weeks_range"]
         sections[8].append(_item(i18n.t("est_duration"), i18n.t("weeks_range", lo=lo, hi=hi) + (i18n.t("custom_not_included") if est["has_custom"] else ""), "calculated"))
         for ph in est["phases"]:
@@ -148,18 +161,26 @@ def build_tz(state: TZState) -> dict:
     # 9: əlavələr
     if state.fields.get("brand_assets") and rules.option_value(state, "brand_assets") in ("none", "logo", "colors"):
         sections[9].append(_item(i18n.t("brand_note_label"), i18n.t("brand_note"), "calculated"))
-    # 10: büdcə
-    if state.structure.pages:
+    # 10: büdcə (hesablama yalnız SHOW_ESTIMATES=1 olanda; əks halda yalnız müştərinin dediyi aralıq)
+    if show_est and state.structure.pages:
         extra = i18n.t("extra_cost") if est["has_custom"] else ""
         sections[10].append(_item(i18n.t("est_total"), i18n.t("est_total_val", lo=int(est["cost_min"]), hi=int(est["cost_max"]), h=est["total_hours"], extra=extra), "calculated"))
         for pp in est["payment_plan"]:
             sections[10].append(_item(i18n.t("payment_plan_label"), f"{pp['label']}: {pp['pct']}%", "template"))
 
+    if svc is None:  # xidmət məlum deyil: şablon defoltları (məs. «Cihaz uyğunluğu») göstərilmir
+        for n in sections:
+            sections[n] = [i for i in sections[n] if i["source"] not in ("template", "calculated")]
     out_sections = []
+    shown = 0
     for n, title in SECTIONS.items():
         items = sections[n]
+        if svc not in (None, "website") and not items:
+            continue  # ERP/mobil/email... üçün boş bölmə göstərilmir; nömrələmə ardıcıl qalır
+        shown += 1
+        disp = n if svc in (None, "website") else shown
         out_sections.append({
-            "id": f"s{n}", "number": n, "title": f"{n}. {title}", "name": title,
+            "id": f"s{n}", "number": n, "title": f"{disp}. {title}", "name": title,
             "status": _status(state, n),
             "snippet": _snippet(items),
             "source": _section_source(items),
@@ -185,13 +206,19 @@ def build_tz(state: TZState) -> dict:
         "date": date.today().isoformat(),
         "language": state.language,
         "progress": progress(state),
+        "service": svc,
+        "service_label": catalog.service_label(svc) if svc else "",
+        "estimates": show_est,
+        "agency": {"name": config.AGENCY_NAME, "site": config.AGENCY_SITE, "phone": config.AGENCY_PHONE, "email": config.AGENCY_EMAIL},
         "sections": out_sections,
         "page_tree": page_tree(state),
         "files": files_list(state),
         "clarifications": clar,
         "custom_items": [c.model_dump() for c in state.custom_items],
         "warnings": warnings,
-        "budget": est,
+        # qiymət/saat/müddət hesablaması yalnız SHOW_ESTIMATES=1 olanda API-yə çıxır
+        "budget": est if show_est else {"enabled": False, "module_rows": [], "custom_rows": [], "phases": [], "payment_plan": [],
+                                        "overhead": [], "has_custom": False},
         "missing": missing,
         "ready": not missing,
     }
@@ -211,4 +238,6 @@ def ui_state(state: TZState) -> dict:
     """UI-ın irəliləyiş paneli üçün yığcam state."""
     tz = build_tz(state)
     return {"progress": tz["progress"], "sections": tz["sections"], "page_tree": tz["page_tree"],
-            "warnings": tz["warnings"], "ready": tz["ready"], "files": tz["files"]}
+            "warnings": tz["warnings"], "ready": tz["ready"], "files": tz["files"],
+            "language": state.language, "service": tz["service"], "service_label": tz["service_label"],
+            "project_name": tz["project_name"]}

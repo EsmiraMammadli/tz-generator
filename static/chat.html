@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="az">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>166 Tech — AI layihə köməkçisi</title>
+  <meta name="theme-color" content="#080808">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%23FFAA24%27/%3E%3Ctext x=%2732%27 y=%2742%27 font-size=%2726%27 font-weight=%27800%27 text-anchor=%27middle%27 fill=%27%23080808%27 font-family=%27Arial%27%3E166%3C/text%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+
+<div class="shell">
+  <aside class="side" id="side" aria-label="Naviqasiya">
+    <a class="brand" href="/"><span class="brand-mark">166</span><span>166 <b>Tech</b></span></a>
+    <button class="btn btn-primary btn-new" id="new-project-btn" type="button"><i class="fa-solid fa-plus"></i> Yeni layihə</button>
+    <div>
+      <div class="side-label">Əvvəlki layihələr</div>
+      <div id="projects-list"></div>
+    </div>
+    <div id="side-status"></div>
+    <div>
+      <div class="side-label">Dil seçimi</div>
+      <div class="lang-selector" title="Dil seçimi">
+        <button class="lang-btn active" data-lang="az" type="button">AZ</button>
+        <button class="lang-btn" data-lang="en" type="button">EN</button>
+        <button class="lang-btn" data-lang="ru" type="button">RU</button>
+      </div>
+    </div>
+    <div class="side-links">
+      <div class="side-label">Kömək və dəstək</div>
+      <a href="https://166tech.az" target="_blank" rel="noopener noreferrer"><i class="fa-solid fa-globe"></i> 166tech.az</a>
+      <a href="mailto:info@166tech.az"><i class="fa-regular fa-envelope"></i> info@166tech.az</a>
+      <a href="tel:+994502247300"><i class="fa-solid fa-phone"></i> (+994) 50 224 73 00</a>
+      <a href="/"><i class="fa-solid fa-arrow-left"></i> Ana səhifə</a>
+      <button class="btn btn-secondary btn-sm" id="reset-session-header-btn" type="button" title="Sessiyanı sıfırla"><i class="fa-solid fa-arrow-rotate-left"></i> Sıfırla</button>
+    </div>
+  </aside>
+  <div class="stage">
+    <div class="topbar">
+      <button class="btn btn-secondary btn-sm" id="menu-btn" type="button" aria-label="Menyu"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <a class="brand" href="/" style="display:flex;gap:8px;align-items:center;text-decoration:none;color:var(--text-main);font-weight:700"><span class="brand-mark" style="width:28px;height:28px;font-size:11px">166</span> Tech</a>
+    </div>
+    <div id="ai-warning" class="ai-warning hidden" role="status">
+      <i class="fa-solid fa-triangle-exclamation" style="margin-top:2px"></i>
+      <div><strong>AI açarı konfiqurasiya olunmayıb.</strong> Real AI aktiv deyil: söhbət yalnız sadə qaydalarla işləyir və sərbəst mətni yaxşı başa düşməyə bilər. Administrator mühit dəyişənlərində (məs. OPENAI_API_KEY) LLM açarını təyin etməlidir.</div>
+      <button type="button" id="ai-warning-close" class="btn btn-secondary btn-sm" aria-label="Bağla" style="margin-left:auto;padding:2px 9px;flex:none">&times;</button>
+    </div>
+    <div id="error-banner" class="hidden" role="alert" aria-live="assertive">
+      <div style="display:flex; align-items:center; gap:8px;">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span id="error-message-text">İnternet bağlantısı kəsilib və ya AI cavab vermir.</span>
+      </div>
+      <button class="retry-btn" id="retry-action-btn">Yenidən cəhd et</button>
+    </div>
+    <main class="main-container">
+
+    <!-- ======================================================================
+         EKRAN 1: BAŞLANĞIC (WELCOME)
+         ====================================================================== -->
+    <section class="screen-view welcome-screen" id="screen-welcome" data-screen="welcome">
+      <div class="welcome-hero-badge"><i class="fa-solid fa-wand-magic-sparkles"></i> AI ilə layihə planlaşdırması</div>
+      <h1 class="welcome-title">İdeyanızı danışın, texniki tapşırığı birlikdə hazırlayaq</h1>
+      <p class="welcome-desc">
+        Veb sayt, ERP/CRM, mobil tətbiq və digər xidmətlər üçün sadə suallar veriləcək. Mürəkkəb terminlər yoxdur: AI köməkçi sizi dinləyir, bir-bir sual verir və proqramçılar üçün hazır TZ sənədi tərtib edir.
+      </p>
+      <div class="steps-grid">
+        <div class="step-card"><div class="step-number">1</div><h3>Layihənizi təsvir edin</h3><p>Nə istədiyinizi öz sözlərinizlə yazın. Xidmətin növünü köməkçi özü müəyyən edir.</p></div>
+        <div class="step-card"><div class="step-number">2</div><h3>Xülasəni təsdiqləyin</h3><p>Toplanan məlumatı, strukturu və açıq sualları yoxlayıb düzəldin.</p></div>
+        <div class="step-card"><div class="step-number">3</div><h3>TZ-ni yükləyin</h3><p>Hazır texniki tapşırığı DOCX və PDF formatında əldə edin.</p></div>
+      </div>
+      <div class="consent-box">
+        <input type="checkbox" id="consent-checkbox" aria-label="Məlumatların emalı razılığı">
+        <label for="consent-checkbox" class="consent-text">
+          <strong>Məlumatların qorunması:</strong> Daxil etdiyiniz məlumatlar yalnız layihəniz üçün TZ formalaşdırmaq məqsədilə saxlanılır və istənilən vaxt silinə bilər. Zəhmət olmasa həssas məlumatlar (şifrə, kart nömrəsi və s.) qeyd etməyin.
+        </label>
+      </div>
+      <div class="welcome-actions">
+        <div class="start-btn-wrap">
+          <button class="btn btn-primary" id="start-btn" disabled>Söhbətə Başla <i class="fa-solid fa-arrow-right"></i></button>
+        </div>
+        <button class="restore-session-link hidden" id="restore-session-btn"><i class="fa-solid fa-clock-rotate-left"></i> Əvvəlki yarımçıq qalmış sessiyanı bərpa et</button>
+      </div>
+    </section>
+
+
+    <!-- ======================================================================
+         EKRAN 2: SÖHBƏT VƏ YAN PANEL (CHAT & PROGRESS)
+         ====================================================================== -->
+    <section class="screen-view workspace-layout hidden" id="screen-chat" data-screen="chat">
+      
+      <!-- Söhbət Sahəsi -->
+      <div class="chat-area">
+        <div class="chat-header-bar">
+          <div class="chat-header-info">
+            <h2>AI Layihə Məsləhətçisi</h2>
+            <p id="chat-subtitle">Layihənizin növü söhbət zamanı müəyyən olunur</p>
+          </div>
+          <div>
+            <button class="btn btn-secondary btn-sm toggle-sidebar-mobile" id="toggle-sidebar-btn">
+              <i class="fa-solid fa-list-check"></i> İrəliləyiş
+            </button>
+            <button class="btn btn-primary btn-sm" id="finish-chat-direct-btn">
+              Xülasəyə Keç <i class="fa-solid fa-arrow-right"></i>
+            </button>
+          </div>
+        </div>
+
+        <!-- Mesaj Siyahısı -->
+        <div id="chat-messages" role="log" aria-live="polite">
+          <!-- JS dinamik olaraq mesajları bura yerləşdirəcək -->
+        </div>
+
+        <!-- "AI yazır..." Göstəricisi -->
+        <div id="typing-indicator" class="hidden" aria-label="AI cavab yazır">
+          <span style="font-size: 12px; color: var(--text-muted); margin-right: 4px;">AI düşünür</span>
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+          <div class="typing-dot"></div>
+        </div>
+
+        <!-- Yazma və Göndərmə Paneli -->
+        <div class="chat-input-wrapper">
+          <div class="input-bar-container">
+            <!-- Loqo yükləmə (PNG/JPG, maks. 2 MB) -->
+            <input type="file" id="logo-file-input" accept="image/png,image/jpeg" multiple hidden>
+            <button class="input-addon-btn" id="attach-file-btn" type="button" title="Fayl əlavə et (loqo, brend bələdçisi, skrinşot)" aria-label="Fayl əlavə et">
+              <i class="fa-solid fa-paperclip"></i>
+            </button>
+
+            <textarea 
+              id="chat-input" 
+              rows="1" 
+              placeholder="Cavabınızı bura yazın... (Enter göndərir, Shift+Enter yeni sətir)"
+              maxlength="2000"
+              aria-label="Mesajınızı daxil edin"
+            ></textarea>
+
+            <button class="btn btn-primary" id="send-btn" aria-label="Göndər">
+              <i class="fa-solid fa-paper-plane"></i>
+            </button>
+          </div>
+          <div class="input-footer-info">
+            <span>Dəqiq cavablar daha dolğun TZ yaradır</span>
+            <span class="char-counter" id="char-counter">0 / 2000</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Yan Panel: İrəliləyiş (Progress Sidebar) -->
+      <aside class="progress-sidebar" id="progress-sidebar">
+        <div class="sidebar-header">
+          <h3>TZ İrəliləyişi</h3>
+          <div class="progress-track">
+            <div id="progress-bar" style="width: 25%;"></div>
+          </div>
+          <div class="progress-percent-label">
+            <span>Ümumi doluluq</span>
+            <span id="progress-text">25%</span>
+          </div>
+        </div>
+
+        <div class="sections-list" id="sections-container">
+          <!-- JS dinamik olaraq 10 bölməni yerləşdirəcək -->
+        </div>
+
+        <div class="sidebar-footer">
+          <button class="btn btn-primary" style="width:100%;" id="view-summary-btn">
+            <i class="fa-solid fa-clipboard-check"></i> Xülasəni İncələ
+          </button>
+        </div>
+      </aside>
+    </section>
+
+
+    <!-- ======================================================================
+         EKRAN 3: TƏSDİQ (XÜLASƏ / SUMMARY)
+         ====================================================================== -->
+    <section class="screen-view summary-screen hidden" id="screen-summary" data-screen="summary">
+      <div class="screen-header-block">
+        <h1>Texniki Tapşırıq Xülasəsi</h1>
+        <p>Bütün toplanmış məlumatları nəzərdən keçirin. Dəyişiklik lazımdırsa, söhbətə qayıdıb düzəliş edə bilərsiniz.</p>
+      </div>
+
+      <div id="summary-warnings"></div>
+
+      <div class="clarification-box hidden" id="clarification-box">
+        <h4><i class="fa-solid fa-circle-exclamation"></i> Aydınlaşdırma tələb edən tələblər</h4>
+        <ul class="plain" id="clarification-list"></ul>
+      </div>
+
+      <div class="summary-cards-grid" id="summary-cards-container"></div>
+
+      <div id="summary-not-ready" class="clarification-box hidden"></div>
+
+      <!-- Təsdiq və Qayıtma Düymələri -->
+      <div class="summary-actions-bottom">
+        <button class="btn btn-secondary" id="edit-btn">
+          <i class="fa-solid fa-arrow-left"></i> Düzəliş etmək istəyirəm
+        </button>
+        <button class="btn btn-primary" id="confirm-btn">
+          <i class="fa-solid fa-check"></i> Təsdiq et və TZ yarat
+        </button>
+      </div>
+    </section>
+
+
+    <!-- ======================================================================
+         EKRAN 4: NƏTİCƏ VƏ YÜKLƏMƏ (RESULT)
+         ====================================================================== -->
+    <section class="screen-view result-screen hidden" id="screen-result" data-screen="result">
+      <div class="result-hero">
+        <div class="success-icon-wrap">
+          <i class="fa-solid fa-circle-check"></i>
+        </div>
+        <h1>Texniki tapşırığınız hazırdır!</h1>
+        <p>Sənəd uğurla tərtib edildi və standartlara uyğun formatlaşdırıldı.</p>
+      </div>
+
+      <!-- Yükləmə Kartları -->
+      <div class="download-grid">
+        <div class="download-card">
+          <div style="font-size:28px; color:#2563eb;"><i class="fa-solid fa-file-word"></i></div>
+          <div>
+            <h3 style="font-size:16px; font-weight:600;">Microsoft Word (.docx)</h3>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:2px;">Düzəlişlər etmək və komanda ilə redaktə üçün idealdır.</p>
+          </div>
+          <button class="btn btn-primary" id="download-docx" style="width:100%;">
+            <i class="fa-solid fa-download"></i> DOCX Yüklə
+          </button>
+        </div>
+
+        <div class="download-card">
+          <div style="font-size:28px; color:#dc2626;"><i class="fa-solid fa-file-pdf"></i></div>
+          <div>
+            <h3 style="font-size:16px; font-weight:600;">Adobe PDF (.pdf)</h3>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:2px;">Çap etmək, müqaviləyə əlavə etmək və göndərmək üçün.</p>
+          </div>
+          <button class="btn btn-secondary" id="download-pdf" style="width:100%;">
+            <i class="fa-solid fa-file-arrow-down"></i> PDF Yüklə
+          </button>
+        </div>
+
+        <div class="download-card hidden" id="download-assets-card">
+          <div style="font-size:28px; color:#475569;"><i class="fa-solid fa-file-zipper"></i></div>
+          <div>
+            <h3 style="font-size:16px; font-weight:600;">Yüklənmiş fayllar (.zip)</h3>
+            <p style="font-size:13px; color:var(--text-muted); margin-top:2px;">Loqolar, brend bələdçisi və dizayn skrinşotları bir arxivdə.</p>
+          </div>
+          <button class="btn btn-secondary" id="download-assets" style="width:100%;">
+            <i class="fa-solid fa-download"></i> ZIP Yüklə
+          </button>
+        </div>
+      </div>
+
+      <!-- Sənədin İlkin Baxışı (HTML Preview) -->
+      <div class="doc-preview-container">
+        <h3 style="font-size:16px; font-weight:600; margin-bottom:12px;">Sənədin İlkin Baxışı (Özət)</h3>
+        <div class="doc-preview-paper" id="document-preview-content"></div>
+      </div>
+
+      <!-- Məmnuniyyət Sorğusu -->
+      <div class="feedback-card">
+        <h3 style="font-size:15px; font-weight:600;">Süni intellekt köməkçimizdən razı qaldınızmı?</h3>
+        <p style="font-size:13px; color:var(--text-muted);">Qiymətləndirməniz sistemi təkmilləşdirməyə kömək edir.</p>
+        <div class="star-rating" id="star-rating-box">
+          <i class="fa-solid fa-star active" data-rating="1"></i>
+          <i class="fa-solid fa-star active" data-rating="2"></i>
+          <i class="fa-solid fa-star active" data-rating="3"></i>
+          <i class="fa-solid fa-star active" data-rating="4"></i>
+          <i class="fa-solid fa-star active" data-rating="5"></i>
+        </div>
+        <textarea id="feedback-comment" placeholder="Təklif və ya fikirləriniz..." style="width:100%; padding:10px; border-radius:var(--radius-sm); border:1px solid var(--border-color); font-family:inherit; font-size:13px; margin-bottom:10px;" rows="2"></textarea>
+        <button class="btn btn-secondary btn-sm" id="send-feedback-btn">
+          Rəyi Göndər
+        </button>
+      </div>
+
+      <!-- Məlumatları Silmə Bloku (GDPR / Məxfilik) -->
+      <div class="delete-zone">
+        <div>
+          <strong style="font-size:14px; color:var(--text-main);">Məxfiliyin idarə olunması</strong>
+          <p style="font-size:12px; color:var(--text-muted);">İşiniz bitdikdən sonra bütün layihə qeydlərini serverlərimizdən silə bilərsiniz.</p>
+        </div>
+        <button class="btn btn-danger btn-sm" id="delete-data-btn">
+          <i class="fa-solid fa-trash-can"></i> Bütün məlumatlarımı sil
+        </button>
+      </div>
+    </section>
+
+  </main>
+  </div>
+</div>
+<div class="scrim hidden" id="scrim"></div>
+
+
+  <!-- Təsdiqləmə Modalı (Silmə əməliyyatı üçün) -->
+  <div class="modal-overlay hidden" id="delete-modal">
+    <div class="modal-card">
+      <h3>Məlumatları silmək istəyirsiniz?</h3>
+      <p>Bu əməliyyat geri qaytarılmaz. Yaradılmış texniki tapşırıq və sessiya qeydləri birdəfəlik silinəcəkdir.</p>
+      <div class="modal-buttons">
+        <button class="btn btn-secondary" id="modal-cancel-btn">Ləğv et</button>
+        <button class="btn btn-danger" id="modal-confirm-delete-btn">Bəli, tamamilə sil</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==========================================================================
+       ŞABLONLAR (HTML TEMPLATES - TƏMİZ VƏ MODULYAR)
+       ========================================================================== -->
+  <!-- AI Mesaj Şablonu -->
+  <template id="tmpl-ai-message">
+    <div class="message-row ai">
+      <div class="msg-avatar"><i class="fa-solid fa-robot"></i></div>
+      <div class="msg-content-wrap">
+        <div class="msg-bubble"></div>
+        <div class="chips-container"></div>
+        <span class="msg-time"></span>
+      </div>
+    </div>
+  </template>
+
+  <!-- İstifadəçi Mesaj Şablonu -->
+  <template id="tmpl-user-message">
+    <div class="message-row user">
+      <div class="msg-avatar"><i class="fa-solid fa-user"></i></div>
+      <div class="msg-content-wrap">
+        <div class="msg-bubble"></div>
+        <span class="msg-time"></span>
+      </div>
+    </div>
+  </template>
+
+  <!-- Səhifə Ağacı Kartı Şablonu -->
+  <template id="tmpl-page-tree">
+    <div class="page-tree-card" id="page-tree">
+      <div class="page-tree-header">
+        <span><i class="fa-solid fa-sitemap"></i> Təklif olunan sayt strukturu</span>
+        <span style="font-size:11px; color:var(--text-muted);">Redaktə edilə bilər</span>
+      </div>
+      <ul class="tree-list" id="tree-list-dynamic"></ul>
+      <button class="add-page-btn" id="add-tree-page-btn">
+        <i class="fa-solid fa-plus"></i> Yeni səhifə əlavə et
+      </button>
+    </div>
+  </template>
+
+  <!-- ==========================================================================
+       JAVASCRIPT TƏTBİQİ (VANILLA JS, XSS MÜHAFİZƏSİ, MOCK API VƏ SESSİYA)
+       ========================================================================== -->
+  <script src="/static/i18n-extra.js"></script>
+  <script src="/static/i18n.js"></script>
+  <script src="/static/app.js"></script>
+</body>
+</html>

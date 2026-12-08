@@ -41,8 +41,8 @@ def to_design(s):
 def test_start_asks_site_type():
     s = TZState()
     r = engine.start(s)
-    assert s.pending_slot == "field:site_type"
-    assert "Korporativ sayt" in r.chips
+    assert s.pending_slot == "field:service"  # əvvəl xidmət: müştəri ideyasını sərbəst yazır
+    assert "Onlayn mağaza istəyirəm" in r.chips and "Salam! 166 Tech-ə xoş gəlmisiniz" in r.reply
     assert "devices" in s.fields and s.fields["devices"].source == "template"
 
 
@@ -202,7 +202,7 @@ def test_dependency_rules_payment_and_languages():
     assert rules.has_module(s, "payment") and rules.has_module(s, "cart")
     d = rules.derive(s)
     assert any("HTTPS məcburidir" in x for x in d["security"])
-    assert d["platform"].startswith("Laravel")
+    assert d["platform"].startswith("PHP (Laravel)")
     assert rules.applicable_fields(s).count("payment_provider") == 1
     rules.set_field(s, "languages", "AZ + EN + RU", "user")
     rules.ensure_requirements(s)

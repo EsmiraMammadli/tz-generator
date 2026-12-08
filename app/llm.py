@@ -77,6 +77,15 @@ class HeuristicExtractor:
         if is_default_text(text):
             ext.wants_default = True
             return ext
+        if slot == "field:service":  # xidmət + (veb-saytdadırsa) sayt növü; başqa sahələr təxmin edilmir
+            opt = rules.match_service(strip_links(text))
+            if opt:
+                ext.fields["service"] = opt["label"]
+                if opt["value"] == "website":
+                    st = rules.match_option("site_type", strip_links(text))
+                    if st:
+                        ext.fields["site_type"] = st["label"]
+            return ext
         if slot.startswith("field:"):
             fid = slot.split(":", 1)[1]
             f = catalog.field(fid) or {}
@@ -191,10 +200,29 @@ def _load_prompt() -> str:
     return (config.ROOT / "prompts" / f"{config.PROMPT_VERSION}.md").read_text(encoding="utf-8")
 
 
+def _knowledge_text() -> str:
+    """166 Tech bilik bazası (data/knowledge.yaml) sistem prompt-u üçün yığcam mətn. Burada olmayan iddia uydurulmur."""
+    k = catalog.knowledge()
+    c = k["company"]
+    lines = [f"Şirkət: {c['name']} ({c['site']}); layihələr: {c['stats']['projects']}, müştərilər: {c['stats']['clients']}",
+             f"Yanaşma: {c['practice']}", "Xidmətlər:"]
+    lines += [f"- {sid}: {s['title']}. {s['text']}" for sid, s in k["services"].items()]
+    lines.append("Terminlər:")
+    lines += [f"- {g['id']}: {g['text']}" for g in k["glossary"]]
+    return "\n".join(lines)
+
+
 def build_system_prompt(ctx: Ctx) -> str:
+    svc = rules.service_of(ctx.state)
+    # xidmət hələ məlum deyilsə yalnız giriş sahələri; əks halda həmin xidmətə aid sahələr
+    entry = ("service", "site_type", "company_name", "idea", "purpose")
     fields = []
     for fid, f in catalog.fields().items():
         if f.get("ask", True) is False or f.get("type") == "file":
+            continue
+        if svc is None and fid not in entry:
+            continue
+        if svc is not None and not rules.field_applicable(fid, ctx.state):
             continue
         opts = " / ".join(o["label"] for o in f.get("options", []))
         fields.append(f"- {fid}: {f['label']} | {f['type']} | {opts}")
@@ -203,7 +231,7 @@ def build_system_prompt(ctx: Ctx) -> str:
     pages = [p.name for p in ctx.state.structure.pages]
     # hazırda tətbiq olunan, hələ cavablanmamış sahələr: LLM bir cavabdan bir neçəsini birdən doldura bilər
     unfilled = [fid for fid in rules.applicable_fields(ctx.state) if not rules.field_filled(ctx.state, fid)
-                and (catalog.field(fid) or {}).get("type") != "file"]
+                and (catalog.field(fid) or {}).get("type") != "file" and (svc is not None or fid in entry)]
     return (_load_prompt()
             .replace("{{LAST_QUESTION}}", ctx.last_question)
             .replace("{{PENDING_SLOT}}", ctx.slot)
@@ -212,7 +240,9 @@ def build_system_prompt(ctx: Ctx) -> str:
             .replace("{{MODULES}}", mods)
             .replace("{{PAGES}}", json.dumps(pages, ensure_ascii=False))
             .replace("{{UNFILLED}}", ", ".join(unfilled) or "—")
-            .replace("{{FILLED}}", json.dumps(filled, ensure_ascii=False)))
+            .replace("{{FILLED}}", json.dumps(filled, ensure_ascii=False))
+            .replace("{{SERVICE}}", svc or "—")
+            .replace("{{KNOWLEDGE}}", _knowledge_text()))
 
 
 # bu açarları LLM təyin edə bilməz: yalnız mühərrik/düymələr
@@ -259,7 +289,8 @@ class LiteLLMExtractor:
             for attempt in range(2):
                 t0 = time.monotonic()
                 try:
-                    resp = litellm.completion(model=model, messages=messages, temperature=0.1,
+                    extra = {} if "gemini-3" in model else {"temperature": 0.1}  # Gemini 3.x nümunə (sampling) parametrlərini qəbul etmir
+                    resp = litellm.completion(model=model, messages=messages, **extra,
                                               response_format={"type": "json_object"}, timeout=self.timeout)
                     ext = parse_extraction(resp.choices[0].message.content)
                     ms = int((time.monotonic() - t0) * 1000)
@@ -296,7 +327,8 @@ class ResilientExtractor:
     def extract(self, ctx: Ctx) -> Extraction:
         try:
             return self.primary.extract(ctx)
-        except LLMUnavailable:
+        except (LLMUnavailable, ImportError, OSError):
+            # ImportError/OSError: litellm yüklənmir (məs. Windows «Application Control» onun .pyd faylını bloklayır)
             log.error("llm_all_failed: heuristic fallback")
             run = _run.get()
             if run is not None:

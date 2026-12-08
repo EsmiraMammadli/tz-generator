@@ -12,13 +12,25 @@
 
 skip_chip: {az: 'Developer ilə dəqiqləşdirəcəm', en: 'I will clarify with the developer', ru: 'Уточню с разработчиком'}
 custom_default_chip: {az: 'Bilmirəm, developer qiymətləndirsin', en: 'I don''t know, let the developer estimate', ru: 'Не знаю, пусть оценит разработчик'}
-flow: [site_type, company_name, purpose, audience, existing_site, existing_site_url, structure, page_content, languages, manage_mode, domain_hosting, domain_name, seo_analytics, design_style, brand_assets, brand_logo, brand_colors, reference_sites, reference_screenshots, competitors, contact_details, social_links, map_location, contact_email, payment_provider, account_details, cv_details, deadline, approver, revision_rounds, materials, budget_range]
+flow: [service, site_type, company_name, idea, purpose, audience, existing_site, existing_site_url, erp_industry, erp_processes, erp_users, erp_branches, app_platform, app_users, app_features, app_mvp, structure, page_content, erp_roles, erp_existing, erp_integrations, erp_migration, app_auth, app_admin, app_integrations, app_publish, email_domain, email_mailboxes, email_provider, email_migration, email_storage, email_security, email_dns, support_url, support_problems, support_stack, support_needs, support_frequency, support_new_features, support_hosting, pay_target, pay_provider, pay_currency, pay_type, pay_refunds, pay_notifications, pay_api, ux_product, ux_audience, ux_existing, ux_screens, ux_journeys, ux_prototype, seo_url, seo_niche, seo_locations, seo_keywords, seo_status, seo_scope, seo_tracking, brand_industry, brand_personality, brand_logo_style, brand_pref_colors, brand_platforms, brand_existing, languages, manage_mode, domain_hosting, domain_name, seo_analytics, design_style, brand_assets, brand_logo, brand_colors, reference_sites, reference_screenshots, competitors, contact_details, social_links, map_location, contact_email, payment_provider, account_details, cv_details, client_contact, deadline, approver, revision_rounds, materials, budget_range]
 structure_question:
   chip_ok: {az: Struktur uyğundur, en: Structure looks good, ru: Структура подходит}
   text: {az: 'Siz **{site_type}** seçdiniz. Bu növ sayt üçün aşağıdakı strukturu təklif edirəm. Çıxarmaq, əlavə etmək və ya dəyişmək istədiyiniz nə var? Cavabı yazın və ya kartdakı düymələrdən istifadə edin. Hər şey uyğundursa, "Struktur uyğundur" yazın.', en: 'You chose **{site_type}**. I suggest the structure below for this kind of site. What would you like to remove, add or change? Write it in the chat or use the buttons on the card. If everything fits, write "Structure looks good".', ru: 'Вы выбрали **{site_type}**. Для такого сайта я предлагаю структуру ниже. Что вы хотите убрать, добавить или изменить? Напишите в чате или используйте кнопки на карточке. Если всё подходит, напишите «Структура подходит».'}
   why: {az: 'Struktur saytın əsas planıdır: səhifələr və modullar həm görünüşü, həm də qiyməti müəyyən edir.', en: 'The structure is the main plan of the site: pages and modules decide both its look and its price.', ru: 'Структура это основной план сайта: страницы и модули определяют и внешний вид, и стоимость.'}
+  by_service:
+    erp_crm:
+      text: {az: 'Biznesinizə əsasən sistem üçün aşağıdakı modulları təklif edirəm. Çıxarmaq, əlavə etmək və ya adını dəyişmək istədiyiniz nə var? Cavabı yazın və ya kartdakı düymələrdən istifadə edin. Hər şey uyğundursa, "Struktur uyğundur" yazın.', en: 'Based on your business I suggest the modules below for the system. What would you like to remove, add or rename? Write it in the chat or use the buttons on the card. If everything fits, write "Structure looks good".', ru: 'Исходя из вашего бизнеса, я предлагаю для системы модули ниже. Что вы хотите убрать, добавить или переименовать? Напишите в чате или используйте кнопки на карточке. Если всё подходит, напишите «Структура подходит».'}
+      why: {az: 'Modullar sistemin əsas planıdır: hansı proseslərin avtomatlaşdırılacağını və modulların məlumat mübadiləsini göstərir.', en: 'Modules are the main plan of the system: they show which processes will be automated and how modules exchange data.', ru: 'Модули это основной план системы: они показывают, какие процессы будут автоматизированы и как модули обмениваются данными.'}
+    mobile:
+      text: {az: 'Tətbiq üçün aşağıdakı əsas ekranları təklif edirəm. Çıxarmaq, əlavə etmək və ya adını dəyişmək istədiyiniz nə var? Cavabı yazın və ya kartdakı düymələrdən istifadə edin. Hər şey uyğundursa, "Struktur uyğundur" yazın.', en: 'I suggest the main screens below for the app. What would you like to remove, add or rename? Write it in the chat or use the buttons on the card. If everything fits, write "Structure looks good".', ru: 'Я предлагаю для приложения основные экраны ниже. Что вы хотите убрать, добавить или переименовать? Напишите в чате или используйте кнопки на карточке. Если всё подходит, напишите «Структура подходит».'}
+      why: {az: 'Ekranlar tətbiqin əsas planıdır: istifadəçinin hansı yolla gedəcəyini və ilkin versiyanın (MVP) həcmini göstərir.', en: 'Screens are the main plan of the app: they show the path users take and the scope of the first version (MVP).', ru: 'Экраны это основной план приложения: они показывают путь пользователя и объём первой версии (MVP).'}
 page_content_question:
   why: {az: 'Məzmun hazır olmayanda sayt gecikir; kimin nəyi hazırlayacağını əvvəlcədən bilmək qrafiki dəqiqləşdirir.', en: 'Sites are delayed when content is not ready; knowing who prepares what makes the schedule realistic.', ru: 'Сайты задерживаются, когда контент не готов; знание о том, кто что готовит, делает график реалистичным.'}
+  by_service:
+    erp_crm:
+      text: {az: 'Modul: **{name}**. Bu modul nəyi etməlidir? Məsələn: hansı proseslər, sənədlər, hesabatlar, kim istifadə edəcək.', en: 'Module: **{name}**. What should this module do? For example: which processes, documents, reports and who will use it.', ru: 'Модуль: **{name}**. Что должен делать этот модуль? Например: какие процессы, документы, отчёты и кто будет им пользоваться.'}
+    mobile:
+      text: {az: 'Ekran: **{name}**. Bu ekranda nə olmalıdır? Məsələn: hansı məlumatlar, düymələr, hərəkətlər və kim istifadə edəcək.', en: 'Screen: **{name}**. What should be on this screen? For example: which data, buttons, actions and who will use it.', ru: 'Экран: **{name}**. Что должно быть на этом экране? Например: какие данные, кнопки, действия и кто будет им пользоваться.'}
   text: {az: 'Səhifə: **{name}**. Orada hansı məzmun olacaq? Məsələn: mətnlər, şəkillər, məhsullar, sənədlər və onları kim hazırlayacaq.', en: 'Page: **{name}**. What content will go on it? For example: texts, images, products, documents and who will prepare them.', ru: 'Страница: **{name}**. Какой контент на ней будет? Например: тексты, изображения, товары, документы и кто их подготовит.'}
   all_later_chip: {az: Bütün səhifələrin məzmununu sonra göndərəcəm, en: I will send the content for all pages later, ru: Контент всех страниц отправлю позже}
 custom_why: {az: 'Bu funksiya hazır kataloqda yoxdur, ona görə developer onu düzgün qiymətləndirmək üçün bu detalları bilməlidir.', en: 'This feature is not in our ready catalog, so the developer needs these details to estimate it properly.', ru: 'Этой функции нет в нашем готовом каталоге, поэтому разработчику нужны эти детали для правильной оценки.'}
@@ -65,13 +77,14 @@ fields:
       value: other
       kw: [başqa, digər, other, another, different, другой, иной, друг]
   company_name:
+    services: all
     section: 1
     skippable: false
     label: {az: Layihə / şirkət adı, en: Project / company name, ru: Название проекта / компании}
     type: text
     required: true
     question: {az: 'Şirkətinizin (və ya saytınızın) adı nədir?', en: 'What is the name of your company (or website)?', ru: 'Как называется ваша компания (или сайт)?'}
-    why: {az: 'Ad başlıqlarda, sənəddə və saytın məzmununda istifadə olunacaq.', en: 'The name is used in headings, in the document and in the site content.', ru: 'Название используется в заголовках, в документе и в содержимом сайта.'}
+    why: {az: 'Ad sənədin başlığında və layihənin təsvirində istifadə olunacaq.', en: 'The name is used in the document title and in the project description.', ru: 'Название используется в заголовке документа и в описании проекта.'}
   purpose:
     section: 1
     skippable: false
@@ -206,6 +219,7 @@ fields:
     ask: false
     default: {az: 'Mobil, planşet və masaüstü (responsiv dizayn)', en: 'Mobile, tablet and desktop (responsive design)', ru: 'Мобильные, планшеты и ПК (адаптивный дизайн)'}
   design_style:
+    services: [website, uiux]
     section: 4
     label: {az: Dizayn üslubu, en: Design style, ru: Стиль дизайна}
     type: choice
@@ -224,6 +238,7 @@ fields:
       kw: [lüks, premium, elit, luxury, elite, люкс, премиум, элит, роскош]
     allow_other: true
   brand_assets:
+    services: [website, uiux]
     section: 4
     label: {az: Loqo və korporativ rənglər, en: Logo and brand colors, ru: Логотип и фирменные цвета}
     type: choice
@@ -245,6 +260,7 @@ fields:
       kw: [yoxdur, heç biri, hazırlanmalı, neither, none, no logo, нет, ничего, отсутствует]
     allow_other: true
   brand_logo:
+    services: [website, uiux]
     section: 4
     label: {az: Loqo faylı, en: Logo file, ru: Файл логотипа}
     type: file
@@ -254,6 +270,7 @@ fields:
     why: {az: 'Loqo saytın başlığında, sənəddə və digər yerlərdə istifadə olunacaq.', en: 'The logo will be used in the site header, the document and other places.', ru: 'Логотип будет использоваться в шапке сайта, в документе и в других местах.'}
     skip_chip_label: {az: Loqonu sonra göndərəcəm, en: I will send the logo later, ru: Логотип отправлю позже}
   brand_colors:
+    services: [website, uiux]
     section: 4
     label: {az: Korporativ rənglər, en: Brand colors, ru: Фирменные цвета}
     type: text
@@ -263,6 +280,7 @@ fields:
     why: {az: 'Rənglər saytın bütün səhifələrində eyni üslubu saxlamaq üçün lazımdır.', en: 'The colors keep the same style on all pages of the site.', ru: 'Цвета нужны, чтобы на всех страницах сайта сохранялся единый стиль.'}
     skip_chip_label: {az: Rəngləri sonra dəqiqləşdirəcəm, en: I will confirm the colors later, ru: Цвета уточню позже}
   reference_sites:
+    services: [website, uiux]
     section: 4
     label: {az: Nümunə (bəyəndiyiniz) saytlar, en: Example sites you like, ru: Примеры понравившихся сайтов}
     type: text
@@ -272,6 +290,7 @@ fields:
     default: {az: Qeyd olunmayıb, en: Not specified, ru: Не указано}
     default_chip_label: {az: Nümunə yoxdur, en: No examples, ru: Примеров нет}
   reference_screenshots:
+    services: [website, uiux]
     section: 4
     label: {az: Dizayn nümunələri (skrinşotlar), en: Design references (screenshots), ru: Примеры дизайна (скриншоты)}
     type: file
@@ -281,6 +300,7 @@ fields:
     default: {az: Yoxdur, en: None, ru: Нет}
     default_chip_label: {az: Skrinşotum yoxdur, en: I have no screenshots, ru: Скриншотов нет}
   competitors:
+    services: [website, seo]
     section: 4
     label: {az: Rəqib saytlar, en: Competitor websites, ru: Сайты конкурентов}
     type: text
@@ -366,11 +386,12 @@ fields:
     question: {az: 'Karyera bölməsindəki CV formu üçün: hansı fayl tipləri (PDF/DOCX), maksimum ölçü və bildiriş e-poçtu?', en: 'For the CV form in the careers section: which file types (PDF/DOCX), maximum size and notification e-mail?', ru: 'Для формы резюме в разделе карьеры: какие типы файлов (PDF/DOCX), максимальный размер и e-mail для уведомлений?'}
     why: {az: 'Bu, CV formunun düzgün qurulması və fayl təhlükəsizliyi üçün lazımdır.', en: 'This is needed to build the CV form correctly and keep uploaded files safe.', ru: 'Это нужно, чтобы правильно построить форму резюме и обеспечить безопасность файлов.'}
   deadline:
+    services: all
     section: 8
     label: {az: İstənilən çatdırılma müddəti, en: Desired delivery time, ru: Желаемый срок сдачи}
     type: choice
     required: true
-    question: {az: 'Saytın nə vaxta hazır olması lazımdır?', en: 'By when does the site need to be ready?', ru: 'К какому сроку сайт должен быть готов?'}
+    question: {az: 'Layihənin nə vaxta hazır olması lazımdır?', en: 'By when does the project need to be ready?', ru: 'К какому сроку проект должен быть готов?'}
     why: {az: 'Müddət işlərin planlaşdırılması və komandanın yüklənməsi üçün vacibdir.', en: 'The deadline matters for planning the work and the team''s workload.', ru: 'Срок важен для планирования работ и загрузки команды.'}
     options:
     - label: {az: 1 ay ərzində, en: Within 1 month, ru: В течение 1 месяца}
@@ -384,6 +405,7 @@ fields:
       kw: [məhdudiyyət yoxdur, fərqi yoxdur, tələsmirəm, no limit, no rush, not in a hurry, no deadline, не ограничен, не спешу, без ограничен]
     allow_other: true
   approver:
+    services: all
     section: 8
     label: {az: Müştəri tərəfdən təsdiq edən şəxs, en: Approver on the client side, ru: Утверждающий со стороны клиента}
     type: text
@@ -391,6 +413,7 @@ fields:
     question: {az: 'Müştəri tərəfdən işləri kim təsdiq edəcək? Adını və vəzifəsini yazın.', en: 'Who will approve the work on your side? Write their name and role.', ru: 'Кто будет утверждать работу с вашей стороны? Напишите имя и должность.'}
     why: {az: 'Bir nəfərin təsdiqi işi sürətləndirir və ziddiyyətli qeydlərin qarşısını alır.', en: 'One person approving the work speeds things up and avoids conflicting feedback.', ru: 'Утверждение одним человеком ускоряет работу и избавляет от противоречивых замечаний.'}
   revision_rounds:
+    services: [website, uiux, branding]
     section: 8
     label: {az: Düzəliş raundlarının sayı, en: Number of revision rounds, ru: Количество раундов правок}
     type: choice
@@ -409,6 +432,7 @@ fields:
       kw: ['3', üç, three, три]
     allow_other: true
   materials:
+    services: [website, uiux, branding]
     section: 9
     label: {az: 'Şəkil, mətn və digər materiallar', en: 'Images, text and other materials', ru: 'Изображения, тексты и другие материалы'}
     type: choice
@@ -427,6 +451,7 @@ fields:
       kw: [qismən, bir hissəsi, partly, partially, part, частично, отчасти]
     allow_other: true
   budget_range:
+    services: all
     section: 10
     label: {az: Büdcə aralığı, en: Budget range, ru: Диапазон бюджета}
     type: choice
@@ -447,3 +472,800 @@ fields:
       value: null
       kw: [çox, more, over, более, больше]
     allow_other: true
+  service:
+    section: 1
+    services: all
+    skippable: false
+    required: true
+    label: {az: Xidmət, en: Service, ru: Услуга}
+    type: choice
+    question: {az: 'Hansı layihəni həyata keçirmək istəyirsiniz? Öz sözlərinizlə yazın, mən növü özüm müəyyən edərəm.', en: 'Which project would you like to build? Describe it in your own words and I will work out the service.', ru: 'Какой проект вы хотите реализовать? Опишите своими словами, я сам определю услугу.'}
+    why: {az: Xidmətin növü bizim hansı sualları verəcəyimizi və TZ-nin hansı hissələrdən ibarət olacağını müəyyən edir., en: The type of service decides which questions we ask and which parts the specification will have., ru: 'Тип услуги определяет, какие вопросы мы зададим и из каких частей будет состоять ТЗ.'}
+    examples:
+    - {az: Onlayn mağaza istəyirəm, en: I want an online store, ru: Хочу интернет-магазин}
+    - {az: Anbar və satışı idarə edən proqram lazımdır, en: I need software for warehouse and sales, ru: Нужна программа для склада и продаж}
+    - {az: Android və iOS üçün tətbiq istəyirəm, en: I want an app for Android and iOS, ru: Хочу приложение для Android и iOS}
+    - {az: Saytımın SEO-su lazımdır, en: I need SEO for my website, ru: Нужно SEO для моего сайта}
+    options:
+    - label: {az: Veb sayt / onlayn mağaza, en: Website / online store, ru: Сайт / интернет-магазин}
+      value: website
+      kw: [sayt, veb, website, web site, webshop, landing, lending, kataloq, directory, catalog, каталог, mağaza, magaza, onlayn mağaza, e-ticarət, eticaret, online store, shop, store, ecommerce, e-commerce, portfolio, korporativ sayt, сайт, лендинг, магазин, интернет-магазин]
+    - label: {az: ERP / CRM sistemi, en: ERP / CRM system, ru: ERP / CRM-система}
+      value: erp_crm
+      kw: [erp, crm, anbar, warehouse, inventory, stok, mühasibat, muhasibat, accounting, kadr, idarəetmə sistemi, idareetme sistemi, management system, business software, software to manage, pos, склад, учет, учёт, crm-систем, бухгалтер, управлен]
+    - label: {az: Mobil tətbiq, en: Mobile application, ru: Мобильное приложение}
+      value: mobile
+      kw: [mobil, mobile, android, ios, iphone, tətbiq, tetbiq, mobile app, app store, google play, мобильн, приложени]
+    - label: {az: Korporativ e-poçt, en: Corporate e-mail, ru: Корпоративная почта}
+      value: email
+      kw: [email, e-mail, e-poçt, poçt, pocht, mailbox, mail, почт]
+    - label: {az: Saytın texniki dəstəyi, en: Website technical support, ru: Техподдержка сайта}
+      value: support
+      kw: [texniki dəstək, texniki destek, dəstək, destek, support, maintenance, saytım işləmir, sayt işləmir, bug, xəta, поддержк, обслуживан]
+    - label: {az: Onlayn ödəniş inteqrasiyası, en: Online payment integration, ru: Интеграция онлайн-оплаты}
+      value: payment
+      kw: [ödəniş, odenis, payment, payments, epoint, acquiring, kart ödənişi, card payment, оплат, платеж, платёж, эквайринг]
+    - label: {az: UI/UX dizayn, en: UI/UX design, ru: UI/UX-дизайн}
+      value: uiux
+      kw: [dizayn, design, uiux, ui/ux, figma, prototip, prototype, maket, mockup, дизайн, макет, прототип]
+    - label: {az: SEO xidməti, en: SEO service, ru: SEO-услуга}
+      value: seo
+      kw: [seo, axtarış optimallaşdırılması, axtarış sistemi, google-da, search ranking, google ranking, поисковое продвижение, продвижение сайта, сео]
+    - label: {az: Loqo və brend identikliyi, en: Logo and brand identity, ru: Логотип и фирменный стиль}
+      value: branding
+      kw: [loqo, logo, brend, brand, brendbook, brand identity, лого, логотип, бренд, фирменный стиль]
+  idea:
+    section: 1
+    services: [erp_crm, mobile, email, support, payment, uiux, seo, branding]
+    label: {az: Layihənin təsviri, en: Project description, ru: Описание проекта}
+    type: text
+    required: true
+    question: {az: 'Layihə haqqında bir-iki cümlə ilə yazın: nə istəyirsiniz və niyə?', en: 'Write a sentence or two about the project: what do you want and why?', ru: 'Напишите пару предложений о проекте: что вы хотите и зачем?'}
+    why: {az: Qısa təsvir bizə layihənin məqsədini düzgün anlamağa kömək edir., en: A short description helps us understand the goal of the project correctly., ru: Краткое описание помогает правильно понять цель проекта.}
+    skippable: false
+  erp_industry:
+    section: 1
+    services: &id001 [erp_crm]
+    label: {az: Fəaliyyət sahəsi, en: Business industry, ru: Сфера деятельности}
+    type: text
+    required: true
+    question: {az: 'Şirkətiniz hansı sahədə fəaliyyət göstərir? Məsələn: ticarət, istehsal, xidmət, nəqliyyat.', en: 'What industry is your company in? For example: trade, manufacturing, services, logistics.', ru: 'В какой сфере работает ваша компания? Например: торговля, производство, услуги, логистика.'}
+    why: {az: Sahə hansı modulların və hesabatların lazım olacağını müəyyən edir., en: The industry decides which modules and reports you will need., ru: 'Сфера определяет, какие модули и отчёты вам понадобятся.'}
+  erp_processes:
+    section: 2
+    services: *id001
+    label: {az: Cari biznes proseslər, en: Current business processes, ru: Текущие бизнес-процессы}
+    type: text
+    required: true
+    question: {az: 'Hazırda işinizi necə idarə edirsiniz (Excel, kağız, başqa proqram)? Ən çox təkrarlanan və vaxt aparan proses hansıdır?', en: 'How do you manage your work today (Excel, paper, another program)? Which process is the most repetitive and time-consuming?', ru: 'Как вы управляете работой сейчас (Excel, бумага, другая программа)? Какой процесс самый повторяющийся и затратный по времени?'}
+    why: {az: İlk mərhələdə ən çox əl işi yaradan prosesi avtomatlaşdırmaq daha səmərəlidir., en: In the first phase it is most effective to automate the process that creates the most manual work., ru: 'На первом этапе эффективнее всего автоматизировать процесс, который создаёт больше всего ручной работы.'}
+  erp_users:
+    section: 2
+    services: *id001
+    label: {az: İşçi sayı, en: Number of employees, ru: Количество сотрудников}
+    type: choice
+    required: true
+    question: {az: 'Sistemdən təxminən neçə işçi istifadə edəcək?', en: 'Roughly how many employees will use the system?', ru: 'Сколько сотрудников примерно будут пользоваться системой?'}
+    why: {az: İstifadəçi sayı layihənin həcmini və lisenziya/server tələblərini təsir edir., en: The number of users affects the scope of the project and the server requirements., ru: Число пользователей влияет на объём проекта и требования к серверу.}
+    options:
+    - label: {az: 1-10 nəfər, en: 1-10 people, ru: 1-10 человек}
+      value: s
+      kw: [1-10, 10-a qədər, up to 10, до 10]
+    - label: {az: 11-50 nəfər, en: 11-50 people, ru: 11-50 человек}
+      value: m
+      kw: [11-50, 50-yə qədər, up to 50, до 50]
+    - label: {az: 51-200 nəfər, en: 51-200 people, ru: 51-200 человек}
+      value: l
+      kw: [51-200, 200-ə qədər, up to 200, до 200]
+    - label: {az: 200-dən çox, en: More than 200, ru: Более 200}
+      value: xl
+      kw: [200-dən çox, more than 200, более 200, over 200]
+    allow_other: true
+  erp_branches:
+    section: 2
+    services: *id001
+    label: {az: Filial sayı, en: Number of branches, ru: Количество филиалов}
+    type: choice
+    required: false
+    question: {az: 'Neçə filial, anbar və ya satış nöqtəniz var?', en: 'How many branches, warehouses or points of sale do you have?', ru: 'Сколько у вас филиалов, складов или точек продаж?'}
+    why: {az: Çox filial olduqda məlumatların mərkəzləşdirilməsi və icazələr əlavə planlaşdırma tələb edir., en: 'With several branches, centralising data and permissions needs extra planning.', ru: При нескольких филиалах централизация данных и права доступа требуют дополнительного планирования.}
+    options:
+    - label: {az: Bir ünvan, en: One location, ru: Одна точка}
+      value: one
+      kw: [bir ünvan, bir filial, one, single, одна, один]
+    - label: {az: 2-5 filial, en: 2-5 branches, ru: 2-5 филиалов}
+      value: few
+      kw: [2-5]
+    - label: {az: 5-dən çox, en: More than 5, ru: Более 5}
+      value: many
+      kw: [5-dən çox, more than 5, более 5]
+    allow_other: true
+  erp_roles:
+    section: 7
+    services: *id001
+    label: {az: İstifadəçi rolları və icazələr, en: User roles and permissions, ru: Роли и права пользователей}
+    type: text
+    required: false
+    question: {az: 'Sistemdə hansı istifadəçi rolları olacaq (məsələn: direktor, satıcı, anbardar, mühasib) və kim nəyi görə/dəyişə bilməlidir?', en: 'Which user roles will there be (e.g. director, sales, storekeeper, accountant) and who should be able to see or change what?', ru: 'Какие роли будут в системе (например: директор, продавец, кладовщик, бухгалтер) и кто что должен видеть или менять?'}
+    why: {az: Rollar və icazələr məlumat təhlükəsizliyinin əsasıdır., en: Roles and permissions are the basis of data security., ru: Роли и права доступа это основа безопасности данных.}
+  erp_existing:
+    section: 5
+    services: *id001
+    label: {az: Mövcud proqramlar, en: Existing software, ru: Существующее ПО}
+    type: text
+    required: false
+    question: {az: 'Hazırda istifadə etdiyiniz proqramlar varmı (1C, Excel, başqa ERP/CRM)?', en: 'Do you use any software now (1C, Excel, another ERP/CRM)?', ru: 'Используете ли вы сейчас какие-то программы (1С, Excel, другая ERP/CRM)?'}
+    why: {az: Mövcud sistemlə əlaqə və ya onu əvəzləmə planı texniki yanaşmanı dəyişir., en: Connecting to or replacing the current system changes the technical approach., ru: Связь с текущей системой или её замена меняет технический подход.}
+    default: {az: Yoxdur, en: None, ru: Нет}
+    default_chip_label: {az: Mövcud proqram yoxdur, en: No existing software, ru: Существующих программ нет}
+  erp_integrations:
+    section: 5
+    services: *id001
+    label: {az: İnteqrasiyalar, en: Integrations, ru: Интеграции}
+    type: text
+    required: false
+    question: {az: 'Sistem başqa xidmətlə əlaqələndirilməlidirmi (bank, e-qaimə, kassa aparatı, 1C, sayt və s.)?', en: 'Should the system connect to other services (bank, e-invoice, cash register, 1C, website, etc.)?', ru: 'Нужно ли связать систему с другими сервисами (банк, э-накладные, касса, 1С, сайт и т. д.)?'}
+    why: {az: İnteqrasiyalar layihənin ən çox vaxt aparan hissələrindən ola bilər., en: Integrations can be one of the most time-consuming parts of a project., ru: Интеграции могут быть одной из самых трудоёмких частей проекта.}
+    default: {az: Yoxdur, en: None, ru: Нет}
+    default_chip_label: {az: İnteqrasiya lazım deyil, en: No integrations needed, ru: Интеграции не нужны}
+  erp_migration:
+    section: 5
+    services: *id001
+    label: {az: Məlumat köçürülməsi, en: Data migration, ru: Перенос данных}
+    type: choice
+    required: false
+    question: {az: 'Köhnə məlumatlar (müştərilər, məhsullar, qalıqlar) yeni sistemə köçürülməlidirmi?', en: 'Should old data (customers, products, balances) be moved to the new system?', ru: 'Нужно ли перенести старые данные (клиенты, товары, остатки) в новую систему?'}
+    why: {az: 'Köçürmə həcmi və formatı (Excel, köhnə proqram) işin həcminə təsir edir.', en: 'The volume and format of migration (Excel, old software) affects the amount of work.', ru: 'Объём и формат переноса (Excel, старая программа) влияют на объём работ.'}
+    options:
+    - label: {az: 'Bəli, Excel-dən', en: 'Yes, from Excel', ru: 'Да, из Excel'}
+      value: excel
+      kw: [excel, cədvəl, таблиц]
+    - label: {az: 'Bəli, köhnə proqramdan', en: 'Yes, from old software', ru: 'Да, из старой программы'}
+      value: legacy
+      kw: [köhnə proqram, old software, старой программ, 1c, 1с]
+    - label: {az: 'Xeyr, sıfırdan başlayırıq', en: 'No, we start from scratch', ru: 'Нет, начинаем с нуля'}
+      value: none
+      kw: [xeyr, sıfırdan, 'no', scratch, нет, с нуля]
+    allow_other: true
+  app_platform:
+    section: 2
+    services: &id002 [mobile]
+    label: {az: Platforma, en: Platform, ru: Платформа}
+    type: choice
+    required: true
+    question: {az: 'Tətbiq hansı platformalar üçün olmalıdır?', en: 'Which platforms should the app be for?', ru: 'Для каких платформ должно быть приложение?'}
+    why: {az: Platforma seçimi texnologiyanı və nəşr prosesini müəyyən edir., en: The platform choice decides the technology and the publishing process., ru: Выбор платформы определяет технологию и процесс публикации.}
+    options:
+    - label: Android
+      value: android
+      kw: [android]
+    - label: iOS
+      value: ios
+      kw: [ios, iphone, apple]
+    - label: {az: Android və iOS, en: Android and iOS, ru: Android и iOS}
+      value: both
+      kw: [hər ikisi, her ikisi, both, android və ios, android and ios, android и ios, оба]
+    allow_other: true
+  app_users:
+    section: 1
+    services: *id002
+    label: {az: Hədəf istifadəçilər, en: Target users, ru: Целевые пользователи}
+    type: text
+    required: true
+    question: {az: 'Tətbiqdən kimlər istifadə edəcək? Məsələn: müştərilər, əməkdaşlar, kuryerlər, idarəçilər.', en: 'Who will use the app? For example: customers, employees, couriers, administrators.', ru: 'Кто будет пользоваться приложением? Например: клиенты, сотрудники, курьеры, администраторы.'}
+    why: {az: Hər istifadəçi qrupu üçün ayrıca ssenari planlaşdırılır., en: A separate scenario is planned for each user group., ru: Для каждой группы пользователей планируется отдельный сценарий.}
+  app_auth:
+    section: 6
+    services: *id002
+    label: {az: Qeydiyyat və giriş, en: Registration and login, ru: Регистрация и вход}
+    type: choice
+    required: false
+    question: {az: 'İstifadəçilər tətbiqə necə daxil olmalıdır?', en: 'How should users sign in to the app?', ru: 'Как пользователи должны входить в приложение?'}
+    why: {az: 'Giriş üsulu həm rahatlığa, həm də təhlükəsizliyə təsir edir.', en: The sign-in method affects both convenience and security., ru: 'Способ входа влияет и на удобство, и на безопасность.'}
+    options:
+    - label: {az: Telefon nömrəsi və SMS kod, en: Phone number and SMS code, ru: Телефон и SMS-код}
+      value: phone
+      kw: [telefon, sms, phone, телефон]
+    - label: {az: E-poçt və parol, en: E-mail and password, ru: E-mail и пароль}
+      value: email
+      kw: [e-poçt, poçt, email, e-mail, parol, почт, пароль]
+    - label: {az: Google / Apple ilə giriş, en: Sign in with Google / Apple, ru: Вход через Google / Apple}
+      value: social
+      kw: [google, apple, sosial, social]
+    - label: {az: Qeydiyyat lazım deyil, en: No registration needed, ru: Регистрация не нужна}
+      value: none
+      kw: [lazım deyil, lazim deyil, no registration, не нужна, none]
+    allow_other: true
+  app_features:
+    section: 6
+    services: *id002
+    label: {az: Əsas funksiyalar, en: Main features, ru: Основные функции}
+    type: text
+    required: true
+    question: {az: 'Tətbiqdə hansı əsas imkanlar olmalıdır? Məsələn: profil, bildirişlər, ödəniş, xəritə və yerləşmə, çat, kataloq.', en: 'What main features should the app have? For example: profile, notifications, payment, map and location, chat, catalog.', ru: 'Какие основные возможности должны быть в приложении? Например: профиль, уведомления, оплата, карта и геолокация, чат, каталог.'}
+    why: {az: Funksiyalar siyahısı ilkin versiyanın (MVP) əsasını təşkil edir., en: The list of features forms the basis of the first version (MVP)., ru: Список функций это основа первой версии (MVP).}
+  app_admin:
+    section: 6
+    services: *id002
+    label: {az: Admin panel, en: Admin panel, ru: Админ-панель}
+    type: choice
+    required: false
+    question: {az: 'Məzmunu və istifadəçiləri idarə etmək üçün admin panel lazımdırmı?', en: 'Do you need an admin panel to manage content and users?', ru: 'Нужна ли админ-панель для управления контентом и пользователями?'}
+    why: {az: Admin panel tətbiqin məzmununu proqramçısız yeniləməyə imkan verir., en: An admin panel lets you update the app content without a developer., ru: Админ-панель позволяет обновлять содержимое приложения без разработчика.}
+    options:
+    - label: {az: 'Bəli, lazımdır', en: 'Yes, needed', ru: 'Да, нужна'}
+      value: 'yes'
+      kw: [bəli, beli, lazımdır, 'yes', need, да, нужна]
+    - label: {az: 'Xeyr, lazım deyil', en: 'No, not needed', ru: 'Нет, не нужна'}
+      value: 'no'
+      kw: [xeyr, lazım deyil, 'no', не нужна, нет]
+    allow_other: true
+  app_integrations:
+    section: 5
+    services: *id002
+    label: {az: API və inteqrasiyalar, en: APIs and integrations, ru: API и интеграции}
+    type: text
+    required: false
+    question: {az: 'Tətbiq başqa sistemlə (ödəniş, 1C, CRM, SMS və s.) əlaqələndirilməlidirmi?', en: 'Should the app connect to other systems (payment, 1C, CRM, SMS, etc.)?', ru: 'Нужно ли связать приложение с другими системами (оплата, 1С, CRM, SMS и т. д.)?'}
+    why: {az: Mövcud sistemlərlə əlaqə tətbiqin arxa hissəsinin (backend) həcmini müəyyən edir., en: Connection to existing systems defines the scope of the backend., ru: Связь с существующими системами определяет объём серверной части (backend).}
+    default: {az: Yoxdur, en: None, ru: Нет}
+    default_chip_label: {az: İnteqrasiya lazım deyil, en: No integrations needed, ru: Интеграции не нужны}
+  app_mvp:
+    section: 2
+    services: *id002
+    label: {az: MVP yoxsa tam versiya, en: MVP or full version, ru: MVP или полная версия}
+    type: choice
+    required: false
+    question: {az: 'Əvvəlcə ən vacib funksiyalarla ilkin versiya (MVP) buraxıb nəticəyə görə genişləndirmək istəyirsiniz, yoxsa dərhal tam versiya?', en: 'Would you like to launch a first version (MVP) with the most important features and expand it based on results, or a full version straight away?', ru: 'Хотите ли вы сначала выпустить первую версию (MVP) с самыми важными функциями и расширять её по результатам или сразу полную версию?'}
+    why: {az: MVP ilkin versiyada əsas ideyanı yoxlamağa və əlavə imkanları mərhələləndirməyə kömək edir., en: An MVP lets you test the main idea early and phase additional features., ru: MVP позволяет проверить основную идею на раннем этапе и поэтапно добавлять функции.}
+    options:
+    - label: {az: MVP ilə başlamaq, en: Start with an MVP, ru: Начать с MVP}
+      value: mvp
+      kw: [mvp, əvvəlcə, ilkin, first, начать с mvp, сначала]
+    - label: {az: Dərhal tam versiya, en: Full version straight away, ru: Сразу полная версия}
+      value: full
+      kw: [tam, full, полная, сразу]
+    allow_other: true
+  app_publish:
+    section: 5
+    services: *id002
+    label: {az: Mağazalarda yayımlanma, en: Store publication, ru: Публикация в магазинах}
+    type: choice
+    required: false
+    question: {az: 'Tətbiq App Store və Google Play-də yayımlanmalıdırmı? Developer hesabınız varmı?', en: 'Should the app be published in the App Store and Google Play? Do you have developer accounts?', ru: 'Нужно ли публиковать приложение в App Store и Google Play? Есть ли у вас аккаунты разработчика?'}
+    why: {az: Mağaza hesabları və qaydaları nəşr müddətinə təsir edir., en: Store accounts and rules affect the publishing time., ru: Аккаунты и правила магазинов влияют на сроки публикации.}
+    options:
+    - label: {az: Hesablarım var, en: I have the accounts, ru: Аккаунты есть}
+      value: have
+      kw: [hesablarım var, var, have, есть]
+    - label: {az: Hesab açmaqda kömək lazımdır, en: I need help creating accounts, ru: Нужна помощь с созданием аккаунтов}
+      value: help
+      kw: [kömək, help, помощь, yoxdur]
+    - label: {az: Yayımlanma lazım deyil, en: No publication needed, ru: Публикация не нужна}
+      value: none
+      kw: [lazım deyil, no publication, не нужна]
+    allow_other: true
+  email_domain:
+    section: 5
+    services: &id003 [email]
+    label: {az: Şirkət domeni, en: Company domain, ru: Домен компании}
+    type: text
+    required: true
+    question: {az: 'Şirkətinizin domen adı nədir? (məs. company.az)', en: 'What is your company domain name? (e.g. company.com)', ru: 'Какой у вашей компании домен? (напр. company.com)'}
+    why: {az: E-poçt ünvanları domen üzərində qurulur (ad@company.az)., en: E-mail addresses are built on the domain (name@company.com)., ru: Адреса почты строятся на домене (name@company.com).}
+  email_mailboxes:
+    section: 2
+    services: *id003
+    label: {az: Poçt qutularının sayı, en: Number of mailboxes, ru: Количество почтовых ящиков}
+    type: choice
+    required: true
+    question: {az: 'Neçə e-poçt qutusu lazımdır?', en: 'How many mailboxes do you need?', ru: 'Сколько почтовых ящиков нужно?'}
+    why: {az: Qutuların sayı quraşdırmanın həcmini müəyyən edir., en: The number of mailboxes defines the scope of the setup., ru: Количество ящиков определяет объём настройки.}
+    options:
+    - label: 1-5
+      value: xs
+      kw: [1-5]
+    - label: 6-20
+      value: s
+      kw: [6-20]
+    - label: 21-50
+      value: m
+      kw: [21-50]
+    - label: {az: 50-dən çox, en: More than 50, ru: Более 50}
+      value: l
+      kw: [50-dən çox, more than 50, более 50]
+    allow_other: true
+  email_provider:
+    section: 5
+    services: *id003
+    label: {az: Mövcud e-poçt provayderi, en: Current e-mail provider, ru: Текущий почтовый провайдер}
+    type: text
+    required: false
+    question: {az: 'Hazırda şirkət e-poçtu üçün hansı xidmətdən istifadə edirsiniz (Gmail, Zoho, hosting poçtu və s.)?', en: 'Which service do you use for company e-mail now (Gmail, Zoho, hosting mail, etc.)?', ru: 'Каким сервисом вы пользуетесь для корпоративной почты сейчас (Gmail, Zoho, почта хостинга и т. д.)?'}
+    why: {az: Köhnə provayder köçürmə planına təsir edir., en: The current provider affects the migration plan., ru: Текущий провайдер влияет на план миграции.}
+    default: {az: Yoxdur, en: None, ru: Нет}
+    default_chip_label: {az: Hazırda yoxdur, en: None at the moment, ru: Сейчас нет}
+  email_migration:
+    section: 5
+    services: *id003
+    label: {az: Yazışmaların köçürülməsi, en: Mail migration, ru: Перенос переписки}
+    type: choice
+    required: false
+    question: {az: 'Mövcud məktubların və kontaktların yeni poçta köçürülməsi lazımdırmı?', en: 'Do existing e-mails and contacts need to be moved to the new mailboxes?', ru: 'Нужно ли переносить существующие письма и контакты в новые ящики?'}
+    why: {az: Köçürmə ayrıca yoxlanılır və qutuların ölçüsündən asılıdır., en: Migration is checked separately and depends on the size of the mailboxes., ru: Перенос проверяется отдельно и зависит от размера ящиков.}
+    options:
+    - label: {az: 'Bəli, köçürülməlidir', en: 'Yes, migrate them', ru: 'Да, нужно перенести'}
+      value: 'yes'
+      kw: [bəli, beli, köçür, 'yes', migrate, да, перенес]
+    - label: {az: 'Xeyr, sıfırdan', en: 'No, start fresh', ru: 'Нет, с нуля'}
+      value: 'no'
+      kw: [xeyr, sıfırdan, 'no', fresh, нет, с нуля]
+    allow_other: true
+  email_storage:
+    section: 5
+    services: *id003
+    label: {az: Yaddaş tələbi, en: Storage requirement, ru: Требования к объёму}
+    type: text
+    required: false
+    question: {az: 'Hər qutu üçün təxmini yaddaş tələbi varmı? Bilmirsinizsə, bunu açıq sual kimi qeyd edək.', en: 'Is there an approximate storage requirement per mailbox? If you do not know, we will note it as an open question.', ru: 'Есть ли примерные требования к объёму на ящик? Если не знаете, отметим как открытый вопрос.'}
+    why: {az: Yaddaş həcmi tarif və server seçiminə təsir edir., en: Storage size affects the plan and server choice., ru: Объём хранилища влияет на выбор тарифа и сервера.}
+  email_security:
+    section: 7
+    services: *id003
+    label: {az: Təhlükəsizlik və ehtiyat nüsxə, en: Security and backup, ru: Безопасность и резервное копирование}
+    type: text
+    required: false
+    question: {az: 'Təhlükəsizlik və ehtiyat nüsxə üçün xüsusi tələbləriniz varmı (arxiv, iki mərhələli giriş, spam qoruması)?', en: 'Do you have special security and backup requirements (archiving, two-step sign-in, spam protection)?', ru: 'Есть ли особые требования к безопасности и резервному копированию (архив, двухэтапный вход, защита от спама)?'}
+    why: {az: Təhlükəsizlik tələbləri xidmət paketinin seçilməsinə kömək edir., en: Security requirements help choose the service package., ru: Требования к безопасности помогают выбрать пакет услуг.}
+    default: {az: Xüsusi tələb yoxdur, en: No special requirements, ru: Особых требований нет}
+    default_chip_label: {az: Xüsusi tələb yoxdur, en: No special requirements, ru: Особых требований нет}
+  email_dns:
+    section: 5
+    services: *id003
+    label: {az: DNS idarəetməsi, en: DNS access, ru: Доступ к DNS}
+    type: choice
+    required: false
+    question: {az: 'Domenin DNS qeydlərini kim idarə edir?', en: 'Who manages the DNS records of the domain?', ru: 'Кто управляет DNS-записями домена?'}
+    why: {az: E-poçtun düzgün çatması üçün DNS qeydləri düzgün qurulmalıdır., en: DNS records must be set correctly for mail to be delivered., ru: Для корректной доставки почты DNS-записи должны быть настроены правильно.}
+    options:
+    - label: {az: Özüm idarə edirəm, en: I manage it myself, ru: Управляю сам(а)}
+      value: self
+      kw: [özüm, myself, i manage, сам]
+    - label: {az: Domen satıcısı / hosting, en: Domain registrar / hosting, ru: Регистратор домена / хостинг}
+      value: registrar
+      kw: [satıcı, hosting, hostinq, registrar, регистратор, хостинг]
+    - label: {az: Bilmirəm, en: I do not know, ru: Не знаю}
+      value: unknown
+      kw: [bilmirəm, do not know, dont know, не знаю]
+    allow_other: true
+  support_url:
+    section: 1
+    services: &id004 [support]
+    label: {az: Mövcud saytın ünvanı, en: Website URL, ru: Адрес сайта}
+    type: text
+    required: true
+    question: {az: 'Saytınızın ünvanı nədir? (məs. https://company.az)', en: 'What is your website address? (e.g. https://company.com)', ru: 'Какой адрес вашего сайта? (напр. https://company.com)'}
+    why: {az: Ünvan bizə saytın cari vəziyyətini yoxlamağa imkan verir., en: The address lets us check the current state of the site., ru: Адрес позволяет нам проверить текущее состояние сайта.}
+    skippable: false
+  support_stack:
+    section: 5
+    services: *id004
+    label: {az: Texnologiya, en: Technology stack, ru: Технологии}
+    type: text
+    required: false
+    question: {az: 'Sayt hansı texnologiya ilə hazırlanıb (WordPress, Laravel, Bitrix və s.)? Bilmirsinizsə, bunu açıq sual kimi qeyd edək.', en: 'What technology is the site built with (WordPress, Laravel, Bitrix, etc.)? If you do not know, we will note it as an open question.', ru: 'На какой технологии сделан сайт (WordPress, Laravel, Bitrix и т. д.)? Если не знаете, отметим как открытый вопрос.'}
+    why: {az: Texnologiya dəstək işlərinin planını müəyyən edir., en: The technology shapes the support plan., ru: Технология определяет план работ по поддержке.}
+  support_problems:
+    section: 1
+    services: *id004
+    label: {az: Mövcud problemlər, en: Current problems, ru: Текущие проблемы}
+    type: text
+    required: true
+    question: {az: 'Saytda hazırda hansı problemlər var? Məsələn: yavaş işləyir, xəta verir, hack olunub, məzmun yenilənmir.', en: 'What problems does the site have now? For example: it is slow, shows errors, was hacked, content is not updating.', ru: 'Какие проблемы есть у сайта сейчас? Например: медленно работает, выдаёт ошибки, взломан, контент не обновляется.'}
+    why: {az: Problemin təsviri düzgün diaqnostika üçün lazımdır., en: A description of the problem is needed for proper diagnostics., ru: Описание проблемы нужно для правильной диагностики.}
+  support_needs:
+    section: 5
+    services: *id004
+    label: {az: 'Sürət, təhlükəsizlik və ehtiyat nüsxə', en: 'Speed, security and backups', ru: 'Скорость, безопасность и бэкапы'}
+    type: text
+    required: false
+    question: {az: 'Sürət, təhlükəsizlik və ehtiyat nüsxə (backup) ilə bağlı narahatlığınız varmı?', en: 'Do you have concerns about speed, security and backups?', ru: 'Есть ли у вас опасения по поводу скорости, безопасности и резервных копий?'}
+    why: {az: Bu üç mövzu saytın dayanıqlı işləməsi üçün əsasdır., en: These three topics are the basis of a stable website., ru: Эти три темы основа стабильной работы сайта.}
+    default: {az: Xüsusi narahatlıq yoxdur, en: No specific concerns, ru: Особых опасений нет}
+    default_chip_label: {az: Xüsusi narahatlıq yoxdur, en: No specific concerns, ru: Особых опасений нет}
+  support_frequency:
+    section: 2
+    services: *id004
+    label: {az: Dəstək formatı, en: Support format, ru: Формат поддержки}
+    type: choice
+    required: true
+    question: {az: 'Sizə birdəfəlik düzəliş, yoxsa davamlı texniki dəstək lazımdır?', en: 'Do you need a one-time fix or ongoing technical support?', ru: 'Вам нужно разовое исправление или постоянная техподдержка?'}
+    why: {az: Davamlı dəstək üçün iş qrafiki və cavab müddətləri razılaşdırılır., en: For ongoing support the work schedule and response times are agreed., ru: Для постоянной поддержки согласуются график работы и сроки реакции.}
+    options:
+    - label: {az: Birdəfəlik düzəliş, en: One-time fix, ru: Разовое исправление}
+      value: once
+      kw: [birdəfəlik, bir dəfə, one-time, once, разов]
+    - label: {az: Aylıq texniki dəstək, en: Monthly maintenance, ru: Ежемесячная поддержка}
+      value: monthly
+      kw: [aylıq, ayliq, monthly, ежемесяч]
+    - label: {az: Davamlı monitorinq və dəstək, en: Continuous monitoring and support, ru: Постоянный мониторинг и поддержка}
+      value: continuous
+      kw: [davamlı, monitorinq, 24/7, continuous, monitoring, постоянн, мониторинг]
+    allow_other: true
+  support_new_features:
+    section: 6
+    services: *id004
+    label: {az: Yeni funksiyalar, en: New functionality, ru: Новые функции}
+    type: text
+    required: false
+    question: {az: 'Saytda yeni funksiya və ya bölmə əlavə etmək istəyirsinizmi?', en: 'Do you want to add new functionality or sections to the site?', ru: 'Хотите ли вы добавить на сайт новые функции или разделы?'}
+    why: {az: Yeni funksiyalar ayrıca qiymətləndirilir., en: New features are estimated separately., ru: Новые функции оцениваются отдельно.}
+    default: {az: Yoxdur, en: None, ru: Нет}
+    default_chip_label: {az: Yeni funksiya lazım deyil, en: No new features needed, ru: Новые функции не нужны}
+  support_hosting:
+    section: 5
+    services: *id004
+    label: {az: Hostinq və server, en: Hosting and server, ru: Хостинг и сервер}
+    type: text
+    required: false
+    question: {az: 'Sayt harada yerləşir (hostinq şirkəti, server) və bizə lazım olan giriş məlumatlarını təqdim edə bilərsinizmi? Parolları bu söhbətdə yazmayın.', en: 'Where is the site hosted (hosting company, server) and can you provide the access we need? Do not write passwords in this chat.', ru: 'Где размещён сайт (хостинг, сервер) и можете ли вы предоставить нужный нам доступ? Не пишите пароли в этом чате.'}
+    why: {az: Giriş məlumatları təhlükəsiz kanalla ayrıca razılaşdırılır., en: Access details are agreed separately through a secure channel., ru: Данные доступа согласуются отдельно по безопасному каналу.}
+  pay_target:
+    section: 1
+    services: &id005 [payment]
+    label: {az: İnteqrasiya hara, en: Where to integrate, ru: Куда интегрировать}
+    type: choice
+    required: true
+    question: {az: 'Ödəniş sistemi hara qoşulmalıdır?', en: 'Where should the payment system be connected?', ru: 'Куда нужно подключить платёжную систему?'}
+    why: {az: Sayt və tətbiq üçün texniki yanaşma fərqlidir., en: The technical approach differs for a website and an app., ru: Технический подход для сайта и приложения отличается.}
+    options:
+    - label: {az: Veb sayt, en: Website, ru: Сайт}
+      value: web
+      kw: [sayt, veb, website, web, сайт]
+    - label: {az: Mobil tətbiq, en: Mobile app, ru: Мобильное приложение}
+      value: app
+      kw: [mobil, tətbiq, mobile, app, приложен]
+    - label: {az: Hər ikisi, en: Both, ru: Оба}
+      value: both
+      kw: [hər ikisi, her ikisi, both, оба]
+    allow_other: true
+  pay_provider:
+    section: 5
+    services: *id005
+    label: {az: Ödəniş provayderi, en: Payment provider, ru: Платёжный провайдер}
+    type: text
+    required: true
+    question: {az: 'Hansı bank və ya ödəniş provayderi ilə işləmək istəyirsiniz? Hələ seçməmisinizsə, bunu qeyd edin.', en: 'Which bank or payment provider do you want to work with? If you have not chosen yet, say so.', ru: 'С каким банком или платёжным провайдером вы хотите работать? Если ещё не выбрали, так и напишите.'}
+    why: {az: Provayder API və təhlükəsizlik qaydalarını müəyyən edir., en: The provider defines the API and the security rules., ru: Провайдер определяет API и правила безопасности.}
+  pay_currency:
+    section: 6
+    services: *id005
+    label: {az: Valyutalar, en: Currencies, ru: Валюты}
+    type: choice
+    required: false
+    question: {az: 'Hansı valyutalarda ödəniş qəbul olunmalıdır?', en: 'Which currencies should payments be accepted in?', ru: 'В каких валютах нужно принимать оплату?'}
+    why: {az: Valyuta dəstəyi provayderdən asılıdır., en: Currency support depends on the provider., ru: Поддержка валют зависит от провайдера.}
+    options:
+    - label: AZN
+      value: azn
+      kw: [azn, manat, манат]
+    - label: AZN + USD
+      value: azn_usd
+      kw: [usd, dollar, доллар]
+    - label: AZN + USD + EUR
+      value: multi
+      kw: [eur, euro, евро]
+    allow_other: true
+  pay_type:
+    section: 6
+    services: *id005
+    label: {az: Ödəniş növü, en: Payment type, ru: Тип платежей}
+    type: choice
+    required: false
+    question: {az: 'Ödənişlər birdəfəlikdir, yoxsa təkrarlanan (abunə)?', en: 'Are payments one-time or recurring (subscription)?', ru: 'Платежи разовые или повторяющиеся (подписка)?'}
+    why: {az: Təkrarlanan ödənişlər əlavə texniki və hüquqi tələblər yaradır., en: Recurring payments create extra technical and legal requirements., ru: Повторяющиеся платежи создают дополнительные технические и юридические требования.}
+    options:
+    - label: {az: Birdəfəlik, en: One-time, ru: Разовые}
+      value: once
+      kw: [birdəfəlik, bir dəfə, one-time, once, разов]
+    - label: {az: Təkrarlanan (abunə), en: Recurring (subscription), ru: Повторяющиеся (подписка)}
+      value: recurring
+      kw: [təkrar, abunə, recurring, subscription, подписк, повтор]
+    - label: {az: Hər ikisi, en: Both, ru: Оба}
+      value: both
+      kw: [hər ikisi, both, оба]
+    allow_other: true
+  pay_refunds:
+    section: 6
+    services: *id005
+    label: {az: Geri qaytarma, en: Refunds, ru: Возвраты}
+    type: choice
+    required: false
+    question: {az: 'Ödənişin geri qaytarılması (refund) imkanı lazımdırmı?', en: 'Do you need the ability to refund payments?', ru: 'Нужна ли возможность возврата платежей (refund)?'}
+    why: {az: Geri qaytarma admin paneldə və provayder səviyyəsində ayrıca qurulur., en: Refunds are set up separately in the admin panel and at the provider level., ru: Возвраты настраиваются отдельно в админ-панели и на уровне провайдера.}
+    options:
+    - label: {az: 'Bəli, lazımdır', en: 'Yes, needed', ru: 'Да, нужны'}
+      value: 'yes'
+      kw: [bəli, beli, lazımdır, 'yes', да, нужн]
+    - label: {az: Xeyr, en: 'No', ru: Нет}
+      value: 'no'
+      kw: [xeyr, 'no', нет, lazım deyil]
+    allow_other: true
+  pay_notifications:
+    section: 6
+    services: *id005
+    label: {az: Ödəniş bildirişləri, en: Payment notifications, ru: Уведомления об оплате}
+    type: text
+    required: false
+    question: {az: 'Uğurlu və ya uğursuz ödənişdən sonra kimə və necə bildiriş getməlidir (müştəriyə e-poçt/SMS, adminə bildiriş)?', en: 'Who should be notified, and how, after a successful or failed payment (e-mail/SMS to the customer, notice to the admin)?', ru: 'Кого и как нужно уведомлять после успешной или неудачной оплаты (e-mail/SMS клиенту, уведомление администратору)?'}
+    why: {az: Bildirişlər sifarişlərin düzgün izlənməsi üçün vacibdir., en: Notifications are important for tracking orders correctly., ru: Уведомления важны для корректного отслеживания заказов.}
+  pay_api:
+    section: 5
+    services: *id005
+    label: {az: Provayder hesabı və API, en: Provider account and API, ru: Аккаунт провайдера и API}
+    type: choice
+    required: false
+    question: {az: 'Provayderlə müqavilə, hesab və API məlumatları (sənədlər, test mühiti) hazırdırmı?', en: 'Are the provider contract, account and API details (documents, test environment) ready?', ru: 'Готовы ли договор с провайдером, аккаунт и данные API (документация, тестовая среда)?'}
+    why: {az: 'Provayder hesabı, texniki sənədlər və test mühiti olmadan inteqrasiyaya başlamaq mümkün deyil.', en: 'Integration cannot start without the provider account, technical documents and a test environment.', ru: 'Без аккаунта провайдера, технической документации и тестовой среды интеграцию начать нельзя.'}
+    options:
+    - label: {az: Hazırdır, en: Ready, ru: Готово}
+      value: ready
+      kw: [hazırdır, hazirdir, ready, готов]
+    - label: {az: Qismən hazırdır, en: Partly ready, ru: Частично готово}
+      value: partly
+      kw: [qismən, partly, частично]
+    - label: {az: Hələ hazır deyil, en: Not ready yet, ru: Пока не готово}
+      value: 'no'
+      kw: [hazır deyil, not ready, yox, не готов]
+    allow_other: true
+  ux_product:
+    section: 1
+    services: &id006 [uiux]
+    label: {az: Məhsul növü, en: Product type, ru: Тип продукта}
+    type: choice
+    required: true
+    question: {az: 'Hansı məhsul üçün dizayn lazımdır?', en: 'Which product do you need the design for?', ru: 'Для какого продукта нужен дизайн?'}
+    why: {az: 'Veb sayt, tətbiq və panel dizaynlarının yanaşması fərqlidir.', en: 'Websites, apps and dashboards each need a different design approach.', ru: 'У сайтов, приложений и панелей разный подход к дизайну.'}
+    options:
+    - label: {az: Veb sayt, en: Website, ru: Сайт}
+      value: web
+      kw: [sayt, veb, website, сайт]
+    - label: {az: Mobil tətbiq, en: Mobile app, ru: Мобильное приложение}
+      value: app
+      kw: [mobil, tətbiq, mobile, app, приложен]
+    - label: {az: Panel / veb sistem, en: Dashboard / web system, ru: Панель / веб-система}
+      value: dashboard
+      kw: [panel, dashboard, sistem, system, панель, систем]
+    allow_other: true
+  ux_audience:
+    section: 1
+    services: *id006
+    label: {az: Hədəf auditoriya, en: Target audience, ru: Целевая аудитория}
+    type: text
+    required: true
+    question: {az: 'Məhsuldan kimlər istifadə edəcək? Yaş, peşə, texniki səviyyə kimi məlumatlar kömək edir.', en: 'Who will use the product? Age, profession and technical level help.', ru: 'Кто будет пользоваться продуктом? Помогут возраст, профессия и технический уровень.'}
+    why: {az: Auditoriya interfeysin sadəlik və görünüş səviyyəsini müəyyən edir., en: The audience defines how simple and how rich the interface should be., ru: Аудитория определяет степень простоты и насыщенности интерфейса.}
+  ux_existing:
+    section: 1
+    services: *id006
+    label: {az: Mövcud dizayn, en: Existing design, ru: Существующий дизайн}
+    type: choice
+    required: false
+    question: {az: 'Sıfırdan dizayn lazımdır, yoxsa mövcud dizaynın yenilənməsi?', en: 'Do you need a design from scratch or a refresh of an existing one?', ru: 'Нужен дизайн с нуля или обновление существующего?'}
+    why: {az: 'Mövcud dizayn varsa, ondan nəyi saxlamaq istədiyinizi bilməliyik.', en: 'If a design exists, we need to know what you want to keep from it.', ru: 'Если дизайн уже есть, нам нужно знать, что вы хотите сохранить.'}
+    options:
+    - label: {az: Sıfırdan, en: From scratch, ru: С нуля}
+      value: new
+      kw: [sıfırdan, yeni, scratch, new, с нуля, нов]
+    - label: {az: Mövcud dizaynın yenilənməsi, en: Redesign of an existing design, ru: Редизайн существующего}
+      value: redesign
+      kw: [yenilə, redesign, mövcud, existing, редизайн, существующ]
+    allow_other: true
+  ux_screens:
+    section: 3
+    services: *id006
+    label: {az: Lazım olan ekranlar, en: Required screens, ru: Нужные экраны}
+    type: text
+    required: true
+    question: {az: 'Hansı səhifə və ya ekranlar üçün dizayn lazımdır? Məsələn: ana səhifə, kataloq, giriş, profil, ödəniş.', en: 'Which pages or screens need to be designed? For example: home, catalog, sign-in, profile, payment.', ru: 'Для каких страниц или экранов нужен дизайн? Например: главная, каталог, вход, профиль, оплата.'}
+    why: {az: Ekranların siyahısı dizayn işinin həcmini müəyyən edir., en: The list of screens defines the amount of design work., ru: Список экранов определяет объём дизайнерской работы.}
+  ux_journeys:
+    section: 3
+    services: *id006
+    label: {az: İstifadəçi ssenariləri, en: User journeys, ru: Пользовательские сценарии}
+    type: text
+    required: false
+    question: {az: 'İstifadəçinin ən vacib yolu hansıdır? Məsələn: tapır → seçir → sifariş verir.', en: 'What is the most important user path? For example: finds → chooses → orders.', ru: 'Какой самый важный путь пользователя? Например: находит → выбирает → заказывает.'}
+    why: {az: Əsas ssenarilər interfeysin məntiqini müəyyən edir., en: The key journeys define the logic of the interface., ru: Ключевые сценарии определяют логику интерфейса.}
+  ux_prototype:
+    section: 4
+    services: *id006
+    label: {az: Prototip, en: Prototype, ru: Прототип}
+    type: choice
+    required: false
+    question: {az: 'Nə tip nəticə gözləyirsiniz?', en: 'What kind of result do you expect?', ru: 'Какой результат вы ожидаете?'}
+    why: {az: Kliklənə bilən prototip qərarları proqramlaşdırmadan əvvəl yoxlamağa imkan verir., en: A clickable prototype lets you test decisions before development., ru: Кликабельный прототип позволяет проверить решения до разработки.}
+    options:
+    - label: {az: Statik dizayn maketləri, en: Static design mockups, ru: Статичные макеты}
+      value: static
+      kw: [statik, static, maket, mockup, статичн, макет]
+    - label: {az: Kliklənə bilən prototip, en: Clickable prototype, ru: Кликабельный прототип}
+      value: clickable
+      kw: [prototip, prototype, klikl, clickable, прототип]
+    - label: {az: Dizayn sistemi ilə birlikdə, en: Together with a design system, ru: Вместе с дизайн-системой}
+      value: system
+      kw: [dizayn sistemi, design system, дизайн-систем]
+    allow_other: true
+  seo_url:
+    section: 1
+    services: &id007 [seo]
+    label: {az: Sayt ünvanı, en: Website URL, ru: Адрес сайта}
+    type: text
+    required: true
+    question: {az: 'Saytınızın ünvanı nədir? (məs. https://company.az). Hələ sayt yoxdursa, bunu yazın.', en: 'What is your website address? (e.g. https://company.com). If there is no site yet, say so.', ru: 'Какой адрес вашего сайта? (напр. https://company.com). Если сайта ещё нет, так и напишите.'}
+    why: {az: Ünvan bizə saytın texniki SEO vəziyyətini yoxlamağa imkan verir., en: The address lets us check the technical SEO state of the site., ru: Адрес позволяет нам проверить техническое SEO-состояние сайта.}
+  seo_niche:
+    section: 1
+    services: *id007
+    label: {az: Biznes sahəsi, en: Business niche, ru: Ниша бизнеса}
+    type: text
+    required: true
+    question: {az: 'Biznesiniz hansı sahədədir və əsas məhsul/xidmətləriniz nələrdir?', en: 'What is your business niche and what are your main products or services?', ru: 'В какой нише ваш бизнес и какие у вас основные товары или услуги?'}
+    why: {az: Sahə açar sözlərin və rəqabətin təhlilinin əsasıdır., en: The niche is the basis of keyword and competition analysis., ru: Ниша это основа анализа ключевых слов и конкуренции.}
+  seo_locations:
+    section: 2
+    services: *id007
+    label: {az: Hədəf bölgələr, en: Target locations, ru: Целевые регионы}
+    type: text
+    required: false
+    question: {az: 'Hansı şəhər və ya ölkələrdəki müştərilərə çatmaq istəyirsiniz?', en: 'Which cities or countries do you want to reach customers in?', ru: 'В каких городах или странах вы хотите привлекать клиентов?'}
+    why: {az: Bölgə axtarış sorğularının dilini və strategiyanı müəyyən edir., en: The region defines the search query language and the strategy., ru: Регион определяет язык поисковых запросов и стратегию.}
+  seo_keywords:
+    section: 6
+    services: *id007
+    label: {az: Açar sözlər, en: Keywords, ru: Ключевые слова}
+    type: text
+    required: false
+    question: {az: 'Müştərilərinizin sizi tapmaq üçün hansı sözləri yazacağını düşünürsünüz? Bilmirsinizsə, bunu açıq sual kimi qeyd edək.', en: 'What words do you think customers type to find you? If you do not know, we will note it as an open question.', ru: 'Какие слова, по-вашему, вводят клиенты, чтобы найти вас? Если не знаете, отметим как открытый вопрос.'}
+    why: {az: Açar sözlər məzmun və optimallaşdırma işinin istiqamətini göstərir., en: Keywords show the direction of the content and optimisation work., ru: Ключевые слова показывают направление работы с контентом и оптимизацией.}
+  seo_status:
+    section: 5
+    services: *id007
+    label: {az: Mövcud SEO vəziyyəti, en: Current SEO status, ru: Текущее состояние SEO}
+    type: choice
+    required: false
+    question: {az: 'Saytda əvvəl SEO işləri aparılıb?', en: 'Has any SEO work been done on the site before?', ru: 'Проводилась ли на сайте SEO-работа ранее?'}
+    why: {az: Əvvəlki işlər təkrarlanmasın və səhvlər düzəldilsin deyə bilməliyik., en: We need to know it so earlier work is not repeated and mistakes can be fixed., ru: 'Нам нужно знать это, чтобы не повторять прошлую работу и исправить ошибки.'}
+    options:
+    - label: {az: Heç nə edilməyib, en: Nothing done, ru: Ничего не делалось}
+      value: none
+      kw: [heç nə, yoxdur, nothing, none, ничего]
+    - label: {az: Əsas tənzimləmələr edilib, en: Basic setup done, ru: Сделаны базовые настройки}
+      value: basic
+      kw: [əsas, basic, базов]
+    - label: {az: Agentlik/mütəxəssis işləyib, en: An agency/specialist worked on it, ru: Работало агентство/специалист}
+      value: pro
+      kw: [agentlik, mütəxəssis, agency, specialist, агентств, специалист]
+    - label: {az: Bilmirəm, en: I do not know, ru: Не знаю}
+      value: unknown
+      kw: [bilmirəm, do not know, не знаю]
+    allow_other: true
+  seo_scope:
+    section: 2
+    services: *id007
+    label: {az: İş istiqaməti, en: Work scope, ru: Направление работ}
+    type: choice
+    required: false
+    question: {az: 'SEO üzrə hansı istiqamət sizi daha çox maraqlandırır?', en: 'Which SEO direction interests you the most?', ru: 'Какое направление SEO интересует вас больше всего?'}
+    why: {az: 'SEO iş planı saytın vəziyyəti, rəqabət və məqsədlərə görə hazırlanır.', en: 'The SEO plan is built from the state of the site, competition and goals.', ru: 'SEO-план строится исходя из состояния сайта, конкуренции и целей.'}
+    options:
+    - label: {az: Texniki SEO, en: Technical SEO, ru: Техническое SEO}
+      value: technical
+      kw: [texniki, technical, техническ]
+    - label: {az: Məzmun strategiyası, en: Content strategy, ru: Контент-стратегия}
+      value: content
+      kw: [məzmun, content, контент]
+    - label: {az: Tam SEO (texniki + məzmun), en: Full SEO (technical + content), ru: Полное SEO (техническое + контент)}
+      value: full
+      kw: [tam, full, полн]
+    - label: {az: Əvvəlcə audit, en: Audit first, ru: Сначала аудит}
+      value: audit
+      kw: [audit, аудит]
+    allow_other: true
+  seo_tracking:
+    section: 5
+    services: *id007
+    label: {az: Analitika girişi, en: Analytics access, ru: Доступ к аналитике}
+    type: choice
+    required: false
+    question: {az: 'Saytda Google Analytics və Search Console qoşulubmu? Hesabatlara giriş verə bilərsinizmi?', en: 'Are Google Analytics and Search Console connected to the site? Can you give access to the reports?', ru: 'Подключены ли к сайту Google Analytics и Search Console? Можете ли вы дать доступ к отчётам?'}
+    why: {az: Statistika olmadan nəticələri ölçmək və planı düzəltmək çətindir., en: Without statistics it is hard to measure results and adjust the plan., ru: Без статистики сложно измерять результаты и корректировать план.}
+    options:
+    - label: {az: Hər ikisi qoşulub, en: Both connected, ru: Оба подключены}
+      value: both
+      kw: [hər ikisi, both, оба]
+    - label: {az: Qoşulmayıb, en: Not connected, ru: Не подключены}
+      value: none
+      kw: [qoşulmayıb, not connected, yoxdur, не подключ]
+    - label: {az: Bilmirəm, en: I do not know, ru: Не знаю}
+      value: unknown
+      kw: [bilmirəm, do not know, не знаю]
+    allow_other: true
+  brand_industry:
+    section: 1
+    services: &id008 [branding]
+    label: {az: Fəaliyyət sahəsi, en: Industry, ru: Сфера деятельности}
+    type: text
+    required: true
+    question: {az: 'Brendiniz hansı sahədə fəaliyyət göstərir və kimlərə xidmət edir?', en: 'What industry is your brand in and who does it serve?', ru: 'В какой сфере работает ваш бренд и кого он обслуживает?'}
+    why: {az: Sahə və auditoriya loqo üslubunun əsasını təşkil edir., en: The industry and audience are the basis of the logo style., ru: Сфера и аудитория это основа стиля логотипа.}
+  brand_personality:
+    section: 4
+    services: *id008
+    label: {az: Brendin xarakteri, en: Brand personality, ru: Характер бренда}
+    type: text
+    required: true
+    question: {az: 'Brendinizi hansı sözlərlə təsvir edərdiniz? Məsələn: etibarlı, müasir, isti, premium, gənc.', en: 'Which words would you use to describe your brand? For example: reliable, modern, warm, premium, young.', ru: 'Какими словами вы бы описали ваш бренд? Например: надёжный, современный, тёплый, премиальный, молодой.'}
+    why: {az: 'Xarakter rəng, şrift və forma seçimlərinə təsir edir.', en: 'Personality affects the choice of colour, typeface and shape.', ru: 'Характер влияет на выбор цвета, шрифта и формы.'}
+  brand_pref_colors:
+    section: 4
+    services: *id008
+    label: {az: Üstünlük verilən rənglər, en: Preferred colors, ru: Предпочтительные цвета}
+    type: text
+    required: false
+    question: {az: 'Üstünlük verdiyiniz və ya istəmədiyiniz rənglər varmı?', en: 'Are there colors you prefer or want to avoid?', ru: 'Есть ли цвета, которые вы предпочитаете или хотите избежать?'}
+    why: {az: Rəng seçimi brendin tanınmasında vacib rol oynayır., en: Color plays an important role in brand recognition., ru: Цвет играет важную роль в узнаваемости бренда.}
+    default: {az: Qeyd olunmayıb, en: Not specified, ru: Не указано}
+    default_chip_label: {az: Fərqi yoxdur, en: No preference, ru: Без предпочтений}
+  brand_logo_style:
+    section: 4
+    services: *id008
+    label: {az: Loqo üslubu, en: Logo style, ru: Стиль логотипа}
+    type: choice
+    required: false
+    question: {az: 'Hansı loqo tipi sizə daha uyğundur?', en: 'Which type of logo suits you best?', ru: 'Какой тип логотипа вам подходит больше всего?'}
+    why: {az: Loqo tipi brendin hər yerdə necə görünəcəyini müəyyən edir., en: The logo type defines how the brand will look everywhere., ru: 'Тип логотипа определяет, как бренд будет выглядеть везде.'}
+    options:
+    - label: {az: Yazı loqosu (wordmark), en: Wordmark (text only), ru: Текстовый (wordmark)}
+      value: wordmark
+      kw: [yazı, wordmark, text, текст]
+    - label: {az: Simvol / ikon, en: Symbol / icon, ru: Символ / иконка}
+      value: symbol
+      kw: [simvol, ikon, symbol, icon, символ, иконк]
+    - label: {az: Simvol + yazı, en: Symbol + text, ru: Символ + текст}
+      value: combined
+      kw: [birlikdə, combined, both, символ + текст, оба]
+    allow_other: true
+  brand_platforms:
+    section: 5
+    services: *id008
+    label: {az: İstifadə yerləri, en: Where it will be used, ru: Где будет использоваться}
+    type: text
+    required: false
+    question: {az: 'Loqo harada istifadə olunacaq? Məsələn: sayt, sosial şəbəkələr, vizit kart, qablaşdırma, tabela.', en: 'Where will the logo be used? For example: website, social media, business cards, packaging, signage.', ru: 'Где будет использоваться логотип? Например: сайт, соцсети, визитки, упаковка, вывеска.'}
+    why: {az: İstifadə yeri fayl formatlarını və variantları müəyyən edir., en: The place of use defines the file formats and variants., ru: Место использования определяет форматы файлов и варианты.}
+  brand_existing:
+    section: 1
+    services: *id008
+    label: {az: Mövcud brend, en: Existing branding, ru: Существующий бренд}
+    type: choice
+    required: false
+    question: {az: 'Mövcud loqo və ya brend elementləriniz varmı?', en: 'Do you have an existing logo or brand elements?', ru: 'Есть ли у вас существующий логотип или элементы бренда?'}
+    why: {az: 'Mövcud elementlər varsa, onları yeniləmək və ya sıfırdan yaratmaq arasında seçim edirik.', en: 'If elements exist, we choose between refreshing them and creating from scratch.', ru: 'Если элементы есть, мы выбираем между обновлением и созданием с нуля.'}
+    options:
+    - label: {az: 'Yoxdur, sıfırdan', en: 'None, from scratch', ru: 'Нет, с нуля'}
+      value: none
+      kw: [yoxdur, sıfırdan, none, scratch, нет, с нуля]
+    - label: {az: 'Var, yenilənməlidir', en: 'Yes, needs a refresh', ru: 'Есть, нужно обновить'}
+      value: refresh
+      kw: [yenilə, var, refresh, 'yes', обновить, есть]
+    allow_other: true
+  client_contact:
+    section: 6
+    services: all
+    label: {az: Əlaqə məlumatı, en: Your contact details, ru: Ваши контактные данные}
+    type: text
+    required: false
+    question: {az: '166 Tech komandası sizinlə necə əlaqə saxlasın? Adınızı və telefon və ya e-poçtunuzu yazın.', en: 'How should the 166 Tech team contact you? Write your name and a phone number or e-mail.', ru: 'Как команде 166 Tech связаться с вами? Напишите имя и телефон или e-mail.'}
+    why: {az: Təsdiqlədikdən sonra komandamız sizinlə əlaqə saxlayacaq., en: 'After you confirm, our team will get in touch with you.', ru: После подтверждения наша команда свяжется с вами.}
+

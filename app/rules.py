@@ -6,7 +6,7 @@ import math
 import re
 from typing import Any, Iterable, Optional
 
-from . import catalog, i18n
+from . import catalog, config, i18n
 from .schemas import CustomItem, FieldValue, Module, Page, Source, TZState
 
 EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$")
@@ -85,10 +85,36 @@ def coerce_field(fid: str, value: Any) -> Optional[str]:
     opt = catalog.option_by_label(fid, value)
     if opt:
         return opt["label"]
-    opt = match_option(fid, value)
+    opt = match_service(value) if fid == "service" else match_option(fid, value)
     if opt:
         return opt["label"]
     return value if f.get("allow_other") and len(value) <= 200 else None
+
+
+def match_service(text: str) -> Optional[dict]:
+    """Xidmət: açar sözlərə görə. «sayt», «shop» kimi qısa ümumi sözlər (veb-sayt) başqa xidmətin işarəsi olanda nəzərə alınmır
+    («Saytımın SEO-su» → SEO). Uzunluqları yaxın olan iki xidmət qeyri-müəyyəndir: None (söhbət yenidən soruşur)."""
+    f = catalog.field("service") or {}
+    t = catalog.fold(text)
+    scores: list[tuple[int, dict]] = []
+    for o in f.get("options", []):
+        hits = [len(kw) for kw in o.get("kw", []) if catalog.kw_in(kw, t)]
+        if hits:
+            scores.append((max(hits), o))
+    if not scores:  # dəqiq uyğunluq yoxdur: yazı səhvlərinə dözümlü axtarış
+        for o in f.get("options", []):
+            hits = [len(kw) for kw in o.get("kw", []) if catalog.fuzzy_kw(kw, t)]
+            if hits:
+                scores.append((max(hits), o))
+    if not scores:
+        return None
+    others = [s for s in scores if s[1]["value"] != "website"]
+    if others:  # ümumi (qısa) veb-sayt sözləri başqa xidmət işarəsi olduqda saymır
+        scores = others + [s for s in scores if s[1]["value"] == "website" and s[0] >= 8]
+    scores.sort(key=lambda x: -x[0])
+    if len(scores) > 1 and scores[0][0] - scores[1][0] <= 3 and scores[0][1] is not scores[1][1]:
+        return None
+    return scores[0][1]
 
 
 def match_option(fid: str, text: str) -> Optional[dict]:
@@ -96,6 +122,8 @@ def match_option(fid: str, text: str) -> Optional[dict]:
     f = catalog.field(fid) or {}
     t = catalog.fold(text)
     hits = [o for o in f.get("options", []) if any(catalog.kw_in(k, t) for k in o.get("kw", []))]
+    if not hits:  # yazı səhvi
+        hits = [o for o in f.get("options", []) if any(catalog.fuzzy_kw(k, t) for k in o.get("kw", []))]
     return hits[0] if len(hits) == 1 else None
 
 
@@ -180,6 +208,8 @@ def apply_template(state: TZState, site_type_value: str) -> None:
 def ensure_requirements(state: TZState) -> None:
     """Asılılıq qaydaları: çoxdillilik və modul tələbləri avtomatik əlavə olunur."""
     g = state.structure.global_features
+    if service_of(state) not in (None, "website"):
+        return  # modul tələbləri (çoxdillilik, asılılıqlar) yalnız veb-sayt kataloqu üçündür
     multi = len(langs(state)) > 1
     present = next((m for m in g if m.type == "multilingual"), None)
     if multi and not present:
@@ -195,9 +225,47 @@ def ensure_requirements(state: TZState) -> None:
 
 
 # ---------- sahələrin tətbiq olunması ----------
+SERVICES = ("website", "erp_crm", "mobile", "email", "support", "payment", "uiux", "seo", "branding")
+STRUCTURE_SERVICES = ("website", "erp_crm", "mobile")  # struktur (səhifə/modul/ekran) ağacı olan xidmətlər
+
+
+def service_of(state: TZState) -> Optional[str]:
+    """Seçilmiş xidmət. Köhnə (xidmət sualından əvvəlki) sessiyalar veb-sayt sayılır. Hələ məlum deyilsə None."""
+    v = option_value(state, "service")
+    if isinstance(v, str):
+        return v
+    return "website" if "site_type" in state.fields else None
+
+
+def structure_key(state: TZState) -> Optional[str]:
+    """templates.yaml açarı: veb-saytda sayt növü, ERP/CRM və mobil tətbiqdə xidmətin özü."""
+    svc = service_of(state)
+    if svc == "website":
+        v = option_value(state, "site_type")
+        return v if isinstance(v, str) else None
+    return svc if svc in STRUCTURE_SERVICES else None
+
+
+def uses_structure(state: TZState) -> bool:
+    return structure_key(state) is not None
+
+
+def _service_ok(f: dict, state: TZState) -> bool:
+    """`services:` açarı sahənin hansı xidmətlərdə soruşulduğunu göstərir. Açar yoxdursa yalnız veb-sayt (köhnə sahələr).
+    Xidmət hələ seçilməyibsə hər şey tətbiq olunur: LLM ilk mesajdan xidmətlə yanaşı digər sahələri də çıxara bilsin;
+    xidmət təyin olunanda uyğun gəlməyənlər prune_inapplicable ilə silinir."""
+    svc = service_of(state)
+    if svc is None:
+        return True
+    allowed = f.get("services", ["website"])
+    return allowed == "all" or svc in allowed
+
+
 def field_applicable(fid: str, state: TZState) -> bool:
     f = catalog.field(fid)
     if not f:
+        return False
+    if fid != "service" and not _service_ok(f, state):
         return False
     when = f.get("when")
     if not when:
@@ -235,7 +303,33 @@ def _dedupe(items: list[str]) -> list[str]:
     return out
 
 
+def derive_service(state: TZState, svc: str) -> dict:
+    """Veb-saytdan başqa xidmətlər: yalnız standart tövsiyələr (modules.yaml: service_requirements). Qiymət/müddət yoxdur."""
+    cfg = catalog.service_requirements().get(svc, {})
+    return {"tech": _dedupe(list(cfg.get("tech", []))), "functional": _dedupe(list(cfg.get("functional", []))),
+            "security": _dedupe(list(cfg.get("security", []))), "platform": None, "platform_why": ""}
+
+
+def relocalize(state: TZState, new_lang: str) -> None:
+    """Dil dəyişəndə saxlanmış seçim etiketlərini və şablondan gələn səhifə adlarını yeni dilə çevirir."""
+    old = state.language
+    for fid, fv in state.fields.items():
+        fv.value = catalog.relocalize_value(fid, fv.value, new_lang)
+    key = structure_key(state)
+    if key and old != new_lang:
+        a, b = catalog._templates_l(old).get(key), catalog._templates_l(new_lang).get(key)
+        if a and b:
+            names = {pa["name"]: (pb["name"], pb.get("purpose", "")) for pa, pb in zip(a["pages"], b["pages"])}
+            for p in state.structure.pages:
+                if p.source == "template" and p.name in names:
+                    p.name, p.purpose = names[p.name]
+    state.language = new_lang
+
+
 def derive(state: TZState) -> dict:
+    svc = service_of(state)
+    if svc not in (None, "website"):
+        return derive_service(state, svc)
     base = catalog.base_requirements()
     tech, func, sec = list(base["tech"]), list(base["functional"]), list(base["security"])
     for m in all_modules(state):
@@ -332,8 +426,8 @@ def estimate(state: TZState) -> dict:
 # ---------- ziddiyyət yoxlaması ----------
 def check_contradictions(state: TZState) -> list[str]:
     warns: list[str] = []
-    if not state.structure.pages:
-        return warns
+    if not config.SHOW_ESTIMATES or service_of(state) != "website" or not state.structure.pages:
+        return warns  # büdcə/müddət ziddiyyəti yalnız hesablama açıq olanda mənalıdır
     est = estimate(state)
     opt = catalog.option_by_label("budget_range", get(state, "budget_range"))
     if opt and opt["value"] is not None and est["cost_min"] > opt["value"]:
@@ -365,7 +459,7 @@ def prune_inapplicable(state: TZState) -> list[str]:
     removed: list[str] = []
     for _ in range(3):  # asılılıq zənciri (məs. brand_assets -> brand_logo) üçün bir neçə keçid
         gone = [fid for fid in list(state.fields) + list(state.skipped)
-                if (catalog.field(fid) or {}).get("when") and not field_applicable(fid, state)]
+                if (catalog.field(fid) or {}) and fid != "service" and not field_applicable(fid, state)]
         if not gone:
             break
         for fid in gone:
@@ -386,6 +480,8 @@ def mark_open(state: TZState, fid: str) -> None:
 
 
 def field_filled(state: TZState, fid: str) -> bool:
+    if fid == "service" and "site_type" in state.fields:
+        return True  # köhnə sessiyalar və «saytın növü»nü birbaşa deyən müştəri: xidmət veb-saytdır
     return fid in state.fields or fid in state.skipped
 
 
@@ -397,7 +493,7 @@ def next_slot(state: TZState) -> str:
                 return f"custom:{c.id}:{qid}"
     for fid in catalog.flow():
         if fid == "structure":
-            if "site_type" in state.fields and not state.structure_confirmed:
+            if uses_structure(state) and not state.structure_confirmed:
                 return "structure"
             continue
         if fid == "page_content":  # struktur təsdiqlənəndən sonra hər səhifənin məzmunu
@@ -430,7 +526,7 @@ def missing_required(state: TZState) -> list[str]:
         f = catalog.field(fid)
         if f.get("required") and not field_filled(state, fid):
             miss.append(f["label"])
-    if not state.structure_confirmed:
+    if uses_structure(state) and not state.structure_confirmed:
         miss.append(i18n.t("miss_structure"))
     qs = catalog.questions_cfg()["custom_questions"]
     for c in state.custom_items:
