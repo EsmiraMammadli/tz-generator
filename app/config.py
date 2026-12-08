@@ -22,11 +22,11 @@ DATABASE_URL = os.getenv("DATABASE_URL", f"sqlite:///{ROOT / 'storage' / 'app.db
 FILES_DIR = Path(os.getenv("FILES_DIR", ROOT / "storage" / "files"))
 
 # Sənəd başlığı (agentlik loqosu və adı). Loqo yoxdursa yalnız ad yazılır.
-AGENCY_NAME = os.getenv("AGENCY_NAME", "AI TZ Generatoru")
-AGENCY_TAGLINE = os.getenv("AGENCY_TAGLINE", "")
+AGENCY_NAME = os.getenv("AGENCY_NAME", "166 Tech")
+AGENCY_TAGLINE = os.getenv("AGENCY_TAGLINE", "166tech.az")
 _logo = Path(os.getenv("AGENCY_LOGO_PATH", ROOT / "static" / "agency-logo.png"))
 AGENCY_LOGO_PATH = _logo if _logo.is_file() else None
-AGENCY_COLOR = os.getenv("AGENCY_COLOR", "1E2A5E").lstrip("#")
+AGENCY_COLOR = os.getenv("AGENCY_COLOR", "E88B13").lstrip("#")
 
 # Admin səhifəsi: boşdursa /admin 404 qaytarır (gizli qalır)
 ADMIN_TOKEN = os.getenv("ADMIN_TOKEN", "")
@@ -56,7 +56,7 @@ PROVIDER_KEYS = {
     "deepseek": "DEEPSEEK_API_KEY",
 }
 DEFAULT_MODELS = ",".join([
-    "gemini/gemini-2.5-flash",
+    "gemini/gemini-3.5-flash-lite",
     "gemini/gemini-2.5-flash-lite",
     "groq/llama-3.3-70b-versatile",
     "cerebras/llama-3.3-70b",
@@ -88,4 +88,12 @@ MAX_MESSAGE_CHARS = _int("MAX_MESSAGE_CHARS", 4000)
 TRUST_PROXY = os.getenv("TRUST_PROXY", "") == "1"
 RATE_LIMIT_PER_MIN = _int("RATE_LIMIT_PER_MIN", 20)
 RETENTION_DAYS = _int("RETENTION_DAYS", 30)
-PROMPT_VERSION = os.getenv("PROMPT_VERSION", "extract_v3")
+PROMPT_VERSION = os.getenv("PROMPT_VERSION", "extract_v4")
+
+# Saat/qiymət/müddət hesablaması modules.yaml-dakı NÜMUNƏ tarifə əsaslanır (agentliyin real rəqəmləri deyil).
+# Varsayılan: söndürülüb, TZ-də uydurma qiymət və tarix olmur. Yalnız tarifi öz rəqəmlərinizlə yoxladıqdan sonra SHOW_ESTIMATES=1 yazın.
+SHOW_ESTIMATES = os.getenv("SHOW_ESTIMATES", "") == "1"
+# Agentlik əlaqə məlumatları (166tech.az saytından): ana səhifə və sənəd başlığı üçün
+AGENCY_SITE = os.getenv("AGENCY_SITE", "https://166tech.az")
+AGENCY_PHONE = os.getenv("AGENCY_PHONE", "(+994) 50 224 73 00")
+AGENCY_EMAIL = os.getenv("AGENCY_EMAIL", "info@166tech.az")

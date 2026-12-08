@@ -155,3 +155,58 @@ other:
   global: []
   suggest: []
   custom_item: {az: Qeyri-standart sayt növü, en: Non-standard site type, ru: Нестандартный тип сайта}
+# ---------- Veb-saytdan başqa xidmətlər: «səhifə» əvəzinə modullar (ERP/CRM) və ekranlar (mobil tətbiq) ----------
+# suggest_pages: müştəriyə «əlavə et» düyməsi kimi təklif olunan əlavə modul/ekranlar. modules: [] (veb-sayt kataloq modulları burada istifadə olunmur)
+erp_crm:
+  title: {az: ERP / CRM sistemi, en: ERP / CRM system, ru: ERP / CRM-система}
+  pages:
+  - name: {az: Satış idarəetməsi, en: Sales management, ru: Управление продажами}
+    purpose: {az: 'Sifarişlər, qaimələr və satış prosesi', en: 'Orders, invoices and the sales process', ru: 'Заказы, накладные и процесс продаж'}
+    modules: []
+  - name: {az: Anbar və inventar, en: Warehouse and inventory, ru: Склад и инвентарь}
+    purpose: {az: 'Mal qalığı, daxilolma, xaricolma və inventarizasiya', en: 'Stock balances, receipts, shipments and stocktaking', ru: 'Остатки, поступления, отгрузки и инвентаризация'}
+    modules: []
+  - name: {az: Müştəri idarəetməsi (CRM), en: Customer management (CRM), ru: Управление клиентами (CRM)}
+    purpose: {az: 'Müştəri bazası, əlaqələr və müraciətlərin izlənməsi', en: 'Customer base, contacts and tracking of inquiries', ru: 'База клиентов, контакты и учёт обращений'}
+    modules: []
+  - name: {az: Hesabatlar və analitika, en: Reports and analytics, ru: Отчёты и аналитика}
+    purpose: {az: 'Satış, qalıq və fəaliyyət üzrə hesabatlar', en: 'Reports on sales, stock and activity', ru: 'Отчёты по продажам, остаткам и деятельности'}
+    modules: []
+  - name: {az: İstifadəçilər və icazələr, en: Users and permissions, ru: Пользователи и права доступа}
+    purpose: {az: 'Rollar və giriş hüquqları', en: 'Roles and access rights', ru: 'Роли и права доступа'}
+    modules: []
+  global: []
+  suggest_pages:
+  - name: {az: Mühasibat və maliyyə, en: Accounting and finance, ru: Бухгалтерия и финансы}
+    purpose: {az: 'Gəlir-xərc, ödənişlər və maliyyə hesabatları', en: 'Income and expenses, payments and financial reports', ru: 'Доходы и расходы, платежи и финансовые отчёты'}
+  - name: {az: Kadr idarəetməsi (HR), en: HR management, ru: Управление персоналом (HR)}
+    purpose: {az: 'İşçilər, məzuniyyət və iş vaxtı uçotu', en: 'Employees, leave and working time records', ru: 'Сотрудники, отпуска и учёт рабочего времени'}
+  - name: {az: Kassa (POS), en: Point of sale (POS), ru: Касса (POS)}
+    purpose: {az: 'Satış nöqtəsində sürətli satış və ödəniş', en: 'Fast sales and payment at the point of sale', ru: 'Быстрые продажи и оплата на точке продаж'}
+  - name: {az: Təchizat və təchizatçılar, en: Purchasing and suppliers, ru: Закупки и поставщики}
+    purpose: {az: 'Təchizatçılar, alış sifarişləri və borclar', en: 'Suppliers, purchase orders and payables', ru: 'Поставщики, заказы на закупку и задолженности'}
+mobile:
+  title: {az: Mobil tətbiq, en: Mobile application, ru: Мобильное приложение}
+  pages:
+  - name: {az: Giriş və qeydiyyat, en: Sign-in and registration, ru: Вход и регистрация}
+    purpose: {az: 'İstifadəçinin tətbiqə daxil olması', en: 'How the user gets into the app', ru: 'Как пользователь попадает в приложение'}
+    modules: []
+  - name: {az: Ana ekran, en: Home screen, ru: Главный экран}
+    purpose: {az: 'Əsas məzmun və əsas hərəkətlər', en: 'Main content and main actions', ru: 'Основное содержимое и главные действия'}
+    modules: []
+  - name: {az: Profil, en: Profile, ru: Профиль}
+    purpose: {az: 'İstifadəçi məlumatları və parametrlər', en: 'User details and settings', ru: 'Данные пользователя и настройки'}
+    modules: []
+  - name: {az: Bildirişlər, en: Notifications, ru: Уведомления}
+    purpose: {az: 'Push bildirişlərin siyahısı və idarəsi', en: 'List and management of push notifications', ru: 'Список уведомлений и управление ими'}
+    modules: []
+  global: []
+  suggest_pages:
+  - name: {az: Ödəniş, en: Payment, ru: Оплата}
+    purpose: {az: 'Tətbiq daxilində ödəniş', en: 'Payment inside the app', ru: 'Оплата внутри приложения'}
+  - name: {az: Xəritə və yerləşmə, en: Map and location, ru: Карта и геолокация}
+    purpose: {az: 'Yerləşmə əsaslı funksiyalar', en: 'Location-based features', ru: 'Функции на основе геолокации'}
+  - name: {az: Söhbət, en: Chat, ru: Чат}
+    purpose: {az: 'İstifadəçilər arasında və ya dəstək ilə yazışma', en: 'Messaging between users or with support', ru: 'Переписка между пользователями или с поддержкой'}
+  - name: {az: Sifarişlər, en: Orders, ru: Заказы}
+    purpose: {az: 'Sifarişlərin tarixçəsi və statusu', en: 'Order history and status', ru: 'История и статус заказов'}

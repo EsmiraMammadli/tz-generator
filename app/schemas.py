@@ -108,6 +108,10 @@ class Extraction(BaseModel):
     structure_confirmed: Optional[bool] = None
     page_ops: list[PageOp] = Field(default_factory=list)
     custom_requests: list[CustomRequest] = Field(default_factory=list)
+    # müştəri əvvəlki cavabını düzəldir («əslində 3 dil olsun»): artıq doldurulmuş sahəni də dəyişir
+    corrections: dict[str, Any] = Field(default_factory=dict)
+    # müştərinin sualına (məs. «ERP nədir?») qısa izah; yalnız BİLİK BAZASINDAN
+    answer: str = ""
     # mühərrikin doldurduğu (LLM-dən gəlmir): cavabdan çıxarılan əlavə sahələr «label: dəyər» formasında
     noted: list[str] = Field(default_factory=list, exclude=True)
 
@@ -116,6 +120,10 @@ class Extraction(BaseModel):
 class CreateSessionIn(BaseModel):
     consent: bool
     language: str = "az"
+
+
+class LanguageIn(BaseModel):
+    language: str
 
 
 class MessageIn(BaseModel):

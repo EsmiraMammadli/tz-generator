@@ -10,8 +10,8 @@ FLOWS = {
     "en": ["Corporate website", "Atlas Logistics", "Freight transport and collecting inquiries", "Companies (B2B)", "New website (from scratch)", "Structure looks good", "I will send the content for all pages later", "AZ + EN", "I will manage it myself", "Neither", "Not needed", "Minimalist and corporate", "I have both", "I will send the logo later", "#0A3D91", "No examples", "I have no screenshots", "No competitors to share", "+994 12 345 67 89, Baku, 09:00-18:00", "I have no social media pages", "Baku, Nizami str. 10", "info@atlas.az", "Within 2-3 months", "Ali Aliyev, director", "2 rounds", "I will provide them", "3000-8000 AZN"],
     "ru": ["Корпоративный сайт", "Атлас Логистика", "Грузоперевозки и сбор заявок", "Компании (B2B)", "Новый сайт (с нуля)", "Структура подходит", "Контент всех страниц отправлю позже", "AZ + EN", "Буду управлять сам(а)", "Нет ни того ни другого", "Не нужно", "Минималистичный и корпоративный", "Есть и то и другое", "Логотип отправлю позже", "#0A3D91", "Примеров нет", "Скриншотов нет", "Конкурентов не указываю", "+994 12 345 67 89, Баку, 09:00-18:00", "Соцсетей нет", "Баку, ул. Низами 10", "info@atlas.az", "В течение 2-3 месяцев", "Алиев Али, директор", "2 раунда", "Я предоставлю сам(а)", "3000-8000 AZN"],
 }
-EXPECT = {"en": ("Technical Specification", "Platform (recommended)", "WordPress"),
-          "ru": ("Техническое задание", "Платформа (рекомендация)", "WordPress")}
+EXPECT = {"en": ("Technical Specification", "Platform (recommended)", "PHP (Laravel)"),
+          "ru": ("Техническое задание", "Платформа (рекомендация)", "PHP (Laravel)")}
 
 
 @pytest.fixture()
@@ -24,7 +24,7 @@ def client():
 def test_full_flow_in_language(client, lang):
     s = client.post("/sessions", json={"consent": True, "language": lang}).json()
     sid = s["session_id"]
-    assert "Корпоративный сайт" in s["chips"] if lang == "ru" else "Corporate website" in s["chips"]
+    assert ("Хочу интернет-магазин" if lang == "ru" else "I want an online store") in s["chips"]
     last = None
     for a in FLOWS[lang]:
         last = client.post(f"/sessions/{sid}/messages", json={"text": a}).json()
@@ -59,4 +59,4 @@ def test_typed_free_text_in_english_and_structure_edit(client):
 
 def test_az_unchanged_and_unknown_language_falls_back(client):
     s = client.post("/sessions", json={"consent": True, "language": "xx"}).json()
-    assert "Korporativ sayt" in s["chips"]
+    assert "Onlayn mağaza istəyirəm" in s["chips"]

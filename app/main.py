@@ -13,9 +13,16 @@ from fastapi.staticfiles import StaticFiles
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
-from . import admin, config, db, docgen, engine, files, i18n, llm, notify, rules, tz_builder
+import mimetypes
+
+# Windows reyestri .js/.css üçün səhv MIME qaytara bilər; X-Content-Type-Options: nosniff ilə brauzer faylı bloklayır
+mimetypes.add_type("text/css", ".css")
+mimetypes.add_type("text/javascript", ".js")
+mimetypes.add_type("image/svg+xml", ".svg")
+
+from . import admin, catalog, config, db, docgen, engine, files, i18n, llm, notify, rules, tz_builder
 from .db import FeedbackRow, MessageRow, SessionRow, TZVersionRow
-from .schemas import AnswersIn, CreateSessionIn, FeedbackIn, FileIn, FilesIn, LogoIn, MessageIn, PageOpIn, TurnResult, TZState
+from .schemas import LanguageIn, AnswersIn, CreateSessionIn, FeedbackIn, FileIn, FilesIn, LogoIn, MessageIn, PageOpIn, TurnResult, TZState
 from .security import RateLimiter, setup_logging
 
 log = logging.getLogger("tz.api")
@@ -79,8 +86,8 @@ def load(row: SessionRow) -> TZState:
 
 def save(d: Session, row: SessionRow, state: TZState) -> None:
     row.state = state.model_dump(mode="json")
-    opt = rules.option_value(state, "site_type")
-    row.site_type = opt if isinstance(opt, str) else None
+    key = rules.structure_key(state) or rules.service_of(state)  # veb-saytda sayt növü, digər xidmətlərdə xidmətin özü
+    row.site_type = key if isinstance(key, str) else None
     d.add(row)
     d.commit()
 
@@ -138,6 +145,19 @@ def post_message(sid: str, body: MessageIn, request: Request, d: Session = Depen
     return response(state, res)
 
 
+@app.post("/sessions/{sid}/language")
+def set_language(sid: str, body: LanguageIn, d: Session = Depends(db.get_db)):
+    """Dili əl ilə dəyişmək: saxlanmış seçimlər çevrilir, cari sual yeni dildə təkrarlanır."""
+    row = get_row(sid, d)
+    if body.language not in i18n.LANGS:
+        raise err(422, "bad_language")
+    state = load(row)
+    res = engine.switch_language(state, body.language)
+    add_msg(d, sid, "ai", res.reply, chips=res.chips, show_tree=res.show_tree, widget=res.widget, why=res.why)
+    save(d, row, state)
+    return response(state, res)
+
+
 @app.get("/sessions/{sid}/state")
 def get_state(sid: str, d: Session = Depends(db.get_db)):
     row = get_row(sid, d)
@@ -181,10 +201,11 @@ def edit_answers(sid: str, body: AnswersIn, d: Session = Depends(db.get_db)):
     if not (body.fields or body.page_content or body.open):
         raise err(422, "nothing_to_update")
     state = load(row)
+    before = state.pending_slot
     notes, rejected, dropped = engine.apply_answers(state, body.fields, body.page_content, body.open)
     if not notes and rejected:  # heç nə qəbul olunmayıb: dəyişiklik yoxdur
         raise err(422, "invalid_value", rejected=rejected)
-    res = engine.after_answers(state, notes, dropped)
+    res = engine.after_answers(state, notes, dropped, before)
     if res:
         add_msg(d, sid, "ai", res.reply, chips=res.chips, show_tree=res.show_tree, widget=res.widget, why=res.why)
     save(d, row, state)
@@ -353,6 +374,30 @@ def feedback(sid: str, body: FeedbackIn, d: Session = Depends(db.get_db)):
     return {"status": "received"}
 
 
+@app.get("/api/config")
+def public_config():
+    """UI üçün açıq konfiqurasiya. Açar/sirr yoxdur; yalnız AI rejimi (açar yoxdursa UI xəbərdarlıq göstərir)."""
+    return {"llm_mode": llm.llm_mode(), "ai_ready": llm.llm_mode() == "litellm",
+            "agency": {"name": config.AGENCY_NAME, "site": config.AGENCY_SITE, "phone": config.AGENCY_PHONE,
+                       "email": config.AGENCY_EMAIL},
+            "services": [{"id": o["value"], "label": o["label"]} for o in (i18n_services())],
+            "max_message_chars": config.MAX_MESSAGE_CHARS}
+
+
+def i18n_services():
+    return (catalog.field("service") or {}).get("options", [])
+
+
+@app.get("/api/site")
+def site_content(lang: str = "az"):
+    """Ana səhifə üçün 166 Tech bilik bazası (xidmətlər, üstünlüklər). Mənbə: data/knowledge.yaml."""
+    lang = lang if lang in i18n.LANGS else "az"
+    k = catalog._knowledge_l(lang)
+    faq_ids = ("domain", "responsive", "erp", "seo", "mvp", "dns")
+    return {"company": k["company"], "services": [{"id": sid, **s} for sid, s in k["services"].items()],
+            "advantages": k["advantages"], "glossary": [g for g in k["glossary"] if g["id"] in faq_ids]}
+
+
 @app.get("/health")
 def health(deep: bool = False, d: Session = Depends(db.get_db)):
     """Standart ping yalnız DB-ni yoxlayır (LLM kvotasını yemir). ?deep=1 real LLM çağırışı edir."""
@@ -386,3 +431,8 @@ app.mount("/static", StaticFiles(directory=config.ROOT / "static"), name="static
 @app.get("/")
 def index():
     return FileResponse(config.ROOT / "static" / "index.html")
+
+
+@app.get("/chat")
+def chat_page():
+    return FileResponse(config.ROOT / "static" / "chat.html")

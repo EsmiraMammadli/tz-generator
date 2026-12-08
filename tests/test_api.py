@@ -61,7 +61,7 @@ def test_consent_required(client):
 def test_full_flow_confirm_download_delete(client):
     s = start(client)
     sid = s["session_id"]
-    assert "Korporativ sayt" in s["chips"] and s["state"]["sections"][0]["status"] == "pending"
+    assert "Onlayn mağaza istəyirəm" in s["chips"] and s["state"]["sections"][0]["status"] == "pending"
     last = finish_chat(client, sid)
     assert last["ready_for_summary"] and last["state"]["progress"] == 100
     assert len(last["state"]["sections"]) == 10
@@ -103,7 +103,7 @@ def test_confirm_not_ready_returns_missing(client):
     r = client.post(f"/sessions/{sid}/confirm")
     assert r.status_code == 409
     d = r.json()["detail"]
-    assert d["code"] == "not_ready" and "Struktur təsdiqi" in d["missing"]
+    assert d["code"] == "not_ready" and "Xidmət" in d["missing"]
 
 
 def test_validation_and_unknown_session(client):
@@ -416,7 +416,7 @@ def test_pdf_guide_is_downloaded_as_attachment_and_listed(client):
 def test_upload_mid_flow_keeps_the_same_question(client):
     sid = start(client)["session_id"]  # hələ sayt növü sualındayıq
     r = client.post(f"/sessions/{sid}/files", json={"files": [_file("ref.png", _png(), "reference")]}).json()
-    assert "ref.png" in r["reply"] and "Hazırlamaq istədiyiniz saytın növü" in r["reply"]
+    assert "ref.png" in r["reply"] and "Hansı layihəni həyata keçirmək" in r["reply"]
 
 
 def test_old_logo_endpoint_still_works_and_adds_instead_of_replacing(client):

@@ -258,3 +258,58 @@ modules:
   hours: 8
   requires: [listings]
   kw: [elan səhifəsi, listing, company page, страница организации]
+# Veb-saytdan başqa xidmətlər üçün standart TÖVSİYƏLƏR (müştəri təsdiqləməyib; sənəddə «Tövsiyə» kimi göstərilir).
+# Müştəri cavabları ayrıca «Müştəri dedi» kimi yazılır. Burada qiymət, müddət və saat YOXDUR.
+service_requirements:
+  erp_crm:
+    tech:
+    - {az: 'Mərkəzləşdirilmiş verilənlər bazası: bütün modullar eyni məlumatla işləyir', en: 'Centralised database: all modules work with the same data', ru: 'Централизованная база данных: все модули работают с одними и теми же данными'}
+    - {az: 'Məlumatların müntəzəm ehtiyat nüsxəsi (backup)', en: 'Regular data backups', ru: 'Регулярное резервное копирование данных'}
+    functional:
+    - {az: 'Hesabatların cədvəl şəklində görüntülənməsi və ixracı', en: 'Reports viewable as tables and exportable', ru: 'Просмотр отчётов в виде таблиц и их экспорт'}
+    security:
+    - {az: 'Rol əsaslı icazələr: hər istifadəçi yalnız öz səlahiyyətindəki məlumatı görür', en: 'Role-based permissions: each user sees only the data they are authorised for', ru: 'Права по ролям: каждый пользователь видит только те данные, на которые у него есть права'}
+    - {az: 'Əməliyyat jurnalı: kim nəyi və nə vaxt dəyişib', en: 'Audit log: who changed what and when', ru: 'Журнал операций: кто, что и когда изменил'}
+    - {az: 'HTTPS (şifrələnmiş bağlantı)', en: 'HTTPS (encrypted connection)', ru: 'HTTPS (шифрованное соединение)'}
+  mobile:
+    tech:
+    - {az: 'Tətbiq server (API) ilə işləyir; yerli və ya cross-platform yanaşma analiz mərhələsində seçilir', en: 'The app works with a server (API); native or cross-platform approach is chosen during analysis', ru: 'Приложение работает с сервером (API); нативный или кросс-платформенный подход выбирается на этапе анализа'}
+    functional:
+    - {az: 'İlkin versiyada (MVP) yalnız ən vacib funksiyalar; qalanları mərhələlərlə', en: 'Only the most important features in the first version (MVP); the rest in phases', ru: 'В первой версии (MVP) только самые важные функции; остальное поэтапно'}
+    security:
+    - {az: 'Tətbiq və server arasında HTTPS', en: 'HTTPS between the app and the server', ru: 'HTTPS между приложением и сервером'}
+  email:
+    tech:
+    - {az: 'Məktubların çatması üçün SPF, DKIM və DMARC DNS qeydləri', en: 'SPF, DKIM and DMARC DNS records for reliable delivery', ru: 'DNS-записи SPF, DKIM и DMARC для надёжной доставки писем'}
+    - {az: 'Qutuların istifadəçi cihazlarında (kompüter, telefon) qurulması', en: 'Setting up mailboxes on user devices (computer, phone)', ru: 'Настройка ящиков на устройствах пользователей (компьютер, телефон)'}
+    security:
+    - {az: 'Spam və zərərli məktub filtri', en: 'Spam and malicious e-mail filtering', ru: 'Фильтрация спама и вредоносных писем'}
+    - {az: 'İki mərhələli doğrulama (tövsiyə)', en: 'Two-step verification (recommended)', ru: 'Двухэтапная проверка (рекомендуется)'}
+  support:
+    tech:
+    - {az: 'İşə başlamazdan əvvəl saytın cari vəziyyətinin yoxlanması və ehtiyat nüsxəsi', en: 'Checking the current state of the site and taking a backup before work starts', ru: 'Проверка текущего состояния сайта и резервная копия перед началом работ'}
+    functional:
+    - {az: 'Dəyişikliklərin əvvəlcə test mühitində yoxlanması', en: 'Changes are checked in a test environment first', ru: 'Изменения сначала проверяются в тестовой среде'}
+    security:
+    - {az: 'Giriş məlumatları təhlükəsiz kanalla ötürülür, söhbətdə yazılmır', en: 'Access details are passed through a secure channel and not written in the chat', ru: 'Данные доступа передаются по безопасному каналу, а не пишутся в чате'}
+  payment:
+    tech:
+    - {az: 'Provayderin test mühitində sınaq ödənişləri', en: 'Test payments in the provider''s test environment', ru: 'Тестовые платежи в тестовой среде провайдера'}
+    security:
+    - {az: 'HTTPS məcburidir', en: 'HTTPS is mandatory', ru: 'HTTPS обязателен'}
+    - {az: 'Kart məlumatları saytın serverində saxlanmır: ödəniş provayderinin təhlükəsiz səhifəsi/API-si istifadə olunur', en: 'Card data is not stored on the site''s server: the provider''s secure page/API is used', ru: 'Данные карт не хранятся на сервере сайта: используется защищённая страница/API провайдера'}
+  uiux:
+    tech:
+    - {az: 'Dizayn Figma-da hazırlanır, developer üçün hazır fayllarla təhvil verilir', en: 'The design is prepared in Figma and handed over with developer-ready files', ru: 'Дизайн готовится в Figma и передаётся разработчику в готовых файлах'}
+    functional:
+    - {az: 'Mobile-first yanaşma: dizayn telefon, planşet və kompüter üçün hazırlanır', en: 'Mobile-first approach: the design covers phone, tablet and desktop', ru: 'Подход mobile-first: дизайн готовится для телефона, планшета и компьютера'}
+  seo:
+    tech:
+    - {az: 'Saytın texniki SEO vəziyyətinin yoxlanması', en: 'Checking the technical SEO state of the site', ru: 'Проверка технического SEO-состояния сайта'}
+    functional:
+    - {az: 'Açar sözlər, rəqib təhlili və məzmun ehtiyacı əsasında iş planı', en: 'A work plan based on keywords, competitor analysis and content needs', ru: 'План работ на основе ключевых слов, анализа конкурентов и потребности в контенте'}
+    - {az: 'Nəticələrin analitika ilə ölçülməsi', en: 'Results measured with analytics', ru: 'Измерение результатов с помощью аналитики'}
+  branding:
+    functional:
+    - {az: 'Rəngli və tək rəngli loqo variantları', en: 'Colour and single-colour logo variants', ru: 'Цветные и одноцветные варианты логотипа'}
+    - {az: 'Faylların təhvili və istifadə qaydaları', en: 'Handover of files and usage rules', ru: 'Передача файлов и правила использования'}

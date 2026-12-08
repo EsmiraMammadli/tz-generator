@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import logging
 
-from . import catalog, rules
+from . import catalog, i18n, rules
 from .i18n import set_lang, t
 from .llm import Ctx, Extractor, is_default_text
 from .schemas import Extraction, Page, PageOp, TurnResult, TZState
@@ -21,23 +21,28 @@ def question_for(slot: str, state: TZState) -> tuple[str, list[str], bool]:
     if slot == "final":
         return t("final_q"), [t("chip_summary")], False
     if slot == "structure":
+        svc = rules.service_of(state)
+        sq = catalog.service_cfg("structure_question", svc)
         label = rules.get(state, "site_type", "sayt")
-        tpl = catalog.template(rules.option_value(state, "site_type") or "") or {}
-        chips = [cfg["structure_question"]["chip_ok"]]
+        tpl = catalog.template(rules.structure_key(state) or "") or {}
+        chips = [sq["chip_ok"]]
         for mid in tpl.get("suggest", []):
             if not rules.has_module(state, mid):
                 chips.append(t("add_chip", title=catalog.module_title(mid)))
+        for sp in tpl.get("suggest_pages", []):
+            if not rules.find_page(state, sp["name"]):
+                chips.append(t("add_chip_page", title=sp["name"]))
         if state.structure_shown:  # təkrar: qısa sual
-            text = t("struct_again", ok=cfg["structure_question"]["chip_ok"])
+            text = t("struct_again", ok=sq["chip_ok"])
         else:
-            text = cfg["structure_question"]["text"].format(site_type=label)
+            text = sq["text"].format(site_type=label)
             state.structure_shown = True
         return text, chips[:4], True
     if slot.startswith("page:"):
         page = rules.find_page_by_id(state, slot.split(":", 1)[1])
         if not page:  # köhnəlmiş slot (səhifə silinib): növbəti real suala keç
             return question_for(rules.next_slot(state), state)
-        pc = cfg["page_content_question"]
+        pc = catalog.service_cfg("page_content_question", rules.service_of(state))
         intro = ""
         if not state.page_intro_shown:
             intro, state.page_intro_shown = t("page_content_intro"), True
@@ -53,6 +58,10 @@ def question_for(slot: str, state: TZState) -> tuple[str, list[str], bool]:
         return intro + q, [cfg["custom_default_chip"]], False
     fid = slot.split(":", 1)[1]
     f = catalog.field(fid)
+    if fid == "service" and state.turns == 0:  # ilk salamlaşma: forma yox, təbii danışıq üçün nümunə cümlələr
+        return f["question"], list(f.get("examples", [])), False
+    if fid == "service":
+        return f["question"], [o["label"] for o in f["options"]], False
     chips = [o["label"] for o in f.get("options", [])][:8]
     if f.get("skip_chip_label"):  # məs. "Loqonu sonra göndərəcəm"
         chips.append(f["skip_chip_label"])
@@ -67,7 +76,7 @@ def why_for(slot: str, state: TZState) -> str:
     """Qısa «niyə soruşuruq» izahı: texniki bilməyən müştəri sualın nəyə lazım olduğunu görür."""
     cfg = catalog.questions_cfg()
     if slot == "structure":
-        return cfg["structure_question"].get("why", "")
+        return catalog.service_cfg("structure_question", rules.service_of(state)).get("why", "")
     if slot.startswith("page:"):
         return cfg["page_content_question"].get("why", "")
     if slot.startswith("custom:"):
@@ -94,7 +103,9 @@ def start(state: TZState) -> TurnResult:
     rules.autofill(state)
     state.pending_slot = rules.next_slot(state)
     q, chips, tree = question_for(state.pending_slot, state)
-    return TurnResult(reply=t("greeting") + q, chips=chips, show_tree=tree, widget=widget_for(state.pending_slot),
+    # service sualı salamlaşmanın özündədir («Başlayaq: hansı layihəni...»): təkrar yazılmır
+    reply = t("greeting") if state.pending_slot == "field:service" else t("greeting") + "\n\n" + q
+    return TurnResult(reply=reply, chips=chips, show_tree=tree, widget=widget_for(state.pending_slot),
                       why=why_for(state.pending_slot, state))
 
 
@@ -107,18 +118,19 @@ def apply_page_ops(state: TZState, ops: list[PageOp]) -> list[str]:
         name = op.name.strip()
         if not name:
             continue
-        mods = [m for m in op.module_types if catalog.module(m)]
-        unknown = [m for m in op.module_types if not catalog.module(m)]
+        non_web = rules.service_of(state) not in (None, "website")  # ERP/mobil: «səhifə» = modul/ekran, veb kataloqu yoxdur
+        mods = [] if non_web else [m for m in op.module_types if catalog.module(m)]
+        unknown = [] if non_web else [m for m in op.module_types if not catalog.module(m)]
         if op.op == "add":
             if rules.find_page(state, name):  # eyni/bənzər səhifə artıq var
                 continue
-            if not mods and not unknown:
+            if not mods and not unknown and not non_web:
                 mid = catalog.match_module(name)
                 mods = [mid] if mid else []
             page = Page(name=name, purpose=op.purpose or "", source="user",
                         modules=[rules.make_module(m, "user") for m in mods])
             state.structure.pages.append(page)
-            if not mods:
+            if not mods and not non_web:
                 rules.add_custom(state, name, op.purpose or "", page=name)
             for u in unknown:
                 rules.add_custom(state, u, "", page=name)
@@ -186,7 +198,7 @@ def _mark_open(state: TZState, slot: str) -> bool:
 
 
 def _apply_site_type(state: TZState, old_value) -> None:
-    new_value = rules.option_value(state, "site_type")
+    new_value = rules.structure_key(state)
     if not new_value:
         return
     edited = any(p.source != "template" for p in state.structure.pages)
@@ -194,10 +206,36 @@ def _apply_site_type(state: TZState, old_value) -> None:
         rules.apply_template(state, new_value)
 
 
+def _on_service_change(state: TZState, old_service) -> None:
+    """Xidmət dəyişəndə (və ya ilk dəfə təyin olunanda): başqa xidmətin sahələri silinir, struktur yenidən qurulur."""
+    new_service = rules.service_of(state)
+    if new_service == old_service:
+        return
+    rules.prune_inapplicable(state)
+    key = rules.structure_key(state)
+    if old_service not in (None, new_service):  # əvvəlki xidmətin strukturu yeni xidmətə aid deyil
+        state.structure.pages, state.structure.global_features = [], []
+        state.custom_items, state.structure_confirmed, state.structure_shown = [], False, False
+    if key and not state.structure.pages:
+        rules.apply_template(state, key)
+
+
 def apply_extraction(state: TZState, slot: str, text: str, ext: Extraction) -> bool:
     changed = False
     slot_fid = slot.split(":", 1)[1] if slot.startswith("field:") else None
     order = {fid: i for i, fid in enumerate(catalog.flow())}
+    old_service = rules.service_of(state)
+    # düzəlişlər: müştəri əvvəlki cavabını dəyişir. Eyni yoxlama qaydaları; yalnız artıq doldurulmuş, soruşulan sahələr
+    for fid, raw in ext.corrections.items():
+        f = catalog.field(fid)
+        if (not f or f.get("ask", True) is False or f.get("type") == "file" or fid == "site_type"
+                or fid not in state.fields or not rules.field_applicable(fid, state)):
+            continue
+        val = rules.coerce_field(fid, raw)
+        if val is not None and val != rules.get(state, fid):
+            rules.set_field(state, fid, val, "user")
+            ext.noted.append(f"{f['label']}: {val}")
+            changed = True
     # axın sırası ilə: əvvəlki sahə (məs. domain_hosting) sonrakının (domain_name) tətbiq olunmasını müəyyən edir
     for fid in sorted(ext.fields, key=lambda f: order.get(f, 999)):
         f = catalog.field(fid)
@@ -217,6 +255,18 @@ def apply_extraction(state: TZState, slot: str, text: str, ext: Extraction) -> b
             ext.noted.append(f"{f['label']}: {val}")
         if fid == "site_type":
             _apply_site_type(state, old_type)
+    if "service" not in state.fields and "site_type" in state.fields:  # sayt növü deyilib: xidmət veb-saytdır
+        opt = next((o for o in catalog.field("service")["options"] if o["value"] == "website"), None)
+        if opt:
+            rules.set_field(state, "service", opt["label"], "user")
+    if rules.service_of(state) != old_service:
+        _on_service_change(state, old_service)
+        changed = True
+        if "site_type" in ext.fields and rules.service_of(state) == "website":
+            _apply_site_type(state, None)
+    if (slot == "field:service" and rules.service_of(state) not in (None, "website") and "idea" not in state.fields
+            and len(text.strip()) >= 20 and not ext.wants_default and "idea" not in ext.fields):
+        rules.set_field(state, "idea", text.strip()[:500], "user")  # müştərinin öz sözləri layihə təsviridir
     if ext.skip and slot != "final":
         changed |= _mark_open(state, slot)
     if ext.skip_rest:  # düymə: qalan bütün səhifələrin məzmunu sonra göndəriləcək
@@ -224,6 +274,10 @@ def apply_extraction(state: TZState, slot: str, text: str, ext: Extraction) -> b
             if p.content_status == "pending":
                 p.content, p.content_status = "", "open"
                 changed = True
+    if ext.custom_requests and rules.service_of(state) not in (None, "website"):
+        ext.page_ops += [PageOp(op="add", name=c.title.strip()[:80], purpose=c.description[:300])
+                         for c in ext.custom_requests if c.title.strip()]
+        ext.custom_requests = []
     if ext.page_ops:
         notes = apply_page_ops(state, ext.page_ops)
         if notes:
@@ -254,7 +308,7 @@ def apply_extraction(state: TZState, slot: str, text: str, ext: Extraction) -> b
         fid = slot.split(":", 1)[1]
         f = catalog.field(fid)
         if (fid not in state.fields and f["type"] == "text" and not ext.wants_default and text.strip()
-                and not ext.noted):  # LLM başqa sahələri çıxarıbsa bütün mətni bu sahəyə yazma (uydurma olar)
+                and not ext.noted and not ext.skip):  # «developer ilə dəqiqləşdirəcəm» cavabı dəyər kimi yazılmamalıdır  # LLM başqa sahələri çıxarıbsa bütün mətni bu sahəyə yazma (uydurma olar)
             rules.set_field(state, fid, text.strip()[:500], "user")  # mətn sahəsində cavab özü dəyərdir
             changed = True
     rules.ensure_requirements(state)
@@ -277,7 +331,10 @@ def _deterministic(state: TZState, slot: str, text: str) -> Extraction | None:
     if slot == "structure" and txt == cfg["structure_question"]["chip_ok"]:
         return Extraction(structure_confirmed=True)
     if slot == "structure":
-        tpl = catalog.template(rules.option_value(state, "site_type") or "") or {}
+        tpl = catalog.template(rules.structure_key(state) or "") or {}
+        for sp in tpl.get("suggest_pages", []):
+            if txt == t("add_chip_page", title=sp["name"]):
+                return Extraction(page_ops=[PageOp(op="add", name=sp["name"], purpose=sp.get("purpose", ""))])
         for mid in tpl.get("suggest", []):
             if txt == t("add_chip", title=catalog.module_title(mid)):
                 return Extraction(page_ops=[PageOp(op="add", name=catalog.module_title(mid), module_types=[mid])])
@@ -301,6 +358,8 @@ def _finish(state: TZState, ext: Extraction, changed: bool, notes_ack: str = "")
     warns = [w for w in rules.check_contradictions(state) if w not in state.shown_warnings]
     state.shown_warnings += warns
     ack = _ack(ext, state, notes_ack)
+    if ext.answer.strip():  # müştərinin sualına bilik bazasından qısa cavab
+        ack = ext.answer.strip() + "\n\n" + ack
     if ext.noted:  # bir cavabdan çıxarılan əlavə sahələr: müştəri nəyin qeyd olunduğunu görür və düzəldə bilər
         ack += "\n\n" + t("also_noted", items="; ".join(ext.noted))
     reply = f"{ack}\n\n{q}"
@@ -339,11 +398,41 @@ def _handle_unknown(state: TZState, slot: str) -> TurnResult:
     return _reask(state, slot, t("dont_guess_structure"))
 
 
+_Q_MARKERS = ("nədir", "nedir", "nə deməkdir", "ne demekdir", "what is", "what are", "what does", "что такое", "что значит", "что это")
+
+
+def _is_question(text: str) -> bool:
+    t_ = text.strip()
+    if len(t_) > 160:
+        return False
+    low = t_.lower()
+    return t_.endswith("?") or any(m in low for m in _Q_MARKERS)
+
+
+def switch_language(state: TZState, lang: str) -> TurnResult:
+    """Müştəri dili əl ilə dəyişir: saxlanmış etiketlər çevrilir, cari sual yeni dildə təkrarlanır."""
+    if lang in i18n.LANGS and lang != state.language:
+        rules.relocalize(state, lang)
+    set_lang(state.language)
+    slot = state.pending_slot or rules.next_slot(state)
+    state.pending_slot = slot
+    return _reask(state, slot, t("lang_switched"))
+
+
 def process_turn(state: TZState, text: str, extractor: Extractor) -> TurnResult:
     set_lang(state.language)
     state.turns += 1
     slot = state.pending_slot or rules.next_slot(state)
     ext = _deterministic(state, slot, text)
+    if ext is None and state.turns <= 2:  # dil avtomatik təyini: yalnız söhbətin əvvəlində (ilk 2 sərbəst mesaj)
+        lang = i18n.detect_language(text)
+        if lang and lang != state.language:
+            rules.relocalize(state, lang)
+            set_lang(lang)
+    if ext is None and slot != "final" and _is_question(text):
+        expl = catalog.explain(text)
+        if expl:  # «ERP nədir?»: izah + eyni sual (cavab kimi qeyd edilmir)
+            return _reask(state, slot, expl)
     if ext is None:
         q_text, _, _ = question_for(slot, state)
         ext = extractor.extract(Ctx(state=state, text=text, slot=slot, last_question=q_text))
@@ -422,14 +511,14 @@ def apply_answers(state: TZState, fields: dict[str, str], page_content: dict[str
     return notes, rejected, dropped
 
 
-def after_answers(state: TZState, notes: list[str], dropped: list[str]) -> TurnResult | None:
+def after_answers(state: TZState, notes: list[str], dropped: list[str], before: str | None = None) -> TurnResult | None:
     """Xülasədəki düzəlişdən sonra: yeni sual açılıbsa (məs. «domen var» seçilib, domen adı lazımdır) onu söhbətə verir,
     əks halda None (xülasədə qalmaq olar)."""
     set_lang(state.language)
     slot = rules.next_slot(state)
     state.pending_slot = slot
-    if slot == "final":
-        return None
+    if slot == "final" or slot == before:
+        return None  # yeni sual açılmayıb: söhbətdə cari sual olduğu kimi qalır (yan paneldən redaktə də bura düşür)
     return _finish(state, Extraction(ack=t("answers_new_questions")), bool(notes or dropped))
 
 

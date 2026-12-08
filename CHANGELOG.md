@@ -1,5 +1,21 @@
 # Changelog
 
+## 0. 166 Tech: multi-service AI project consultant
+- **Nine services** (website/online store, ERP/CRM, mobile app, corporate e-mail, website support, payment integration,
+  UI/UX design, SEO, logo/brand). The first question is free text; the service (and site type) is worked out from the
+  customer's own words in AZ/EN/RU. Fields are gated per service with `services:` in `data/questions.yaml`.
+- ERP/CRM and mobile get **modules / screens** (editable in chat like pages) from `data/templates.yaml`.
+- New `data/knowledge.yaml` (source: 166tech.az) feeds the LLM prompt (`prompts/extract_v4.md`), the term explanations
+  ("What is ERP?") and the landing page. The extractor can now also apply **corrections** to earlier answers.
+- Language is auto-detected from the first messages; `POST /sessions/{id}/language` switches manually and translates stored choices.
+- **No invented numbers:** the computed cost/hours/weeks/payment plan is hidden unless `SHOW_ESTIMATES=1`
+  (the rates in `modules.yaml` are placeholders). Documents separate *client-provided*, *recommendation* and *open question*.
+- Platform recommendation now follows 166 Tech's stated practice (custom PHP/Laravel, no templates) instead of WordPress.
+- DOCX/PDF: dark/orange 166 Tech header, table of contents, page numbers, status column, generation date.
+- Frontend: new landing page (`/`), chat app (`/chat`) with sidebar, previous projects, language switcher and an honest
+  banner when no LLM key is configured (`GET /api/config`). Admin restyled. Old `index.html` chat became `chat.html`.
+- Bug fixed: the "I will clarify with the developer" chip on a text question was stored as the answer instead of an open question.
+
 ## 1. More client questions
 - New questions: existing site / redesign (+ link), domain and hosting (+ domain name), SEO and analytics,
   contact details, social links (only when the module exists), map address (only when the module exists),

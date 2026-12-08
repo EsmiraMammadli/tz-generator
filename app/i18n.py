@@ -4,6 +4,7 @@ Kod mətnləri S lüğətindədir; YAML fayllarında tərcümə olunan sahələr
 Dil sessiyanın dilidir (TZState.language) və söhbət boyu dəyişmir."""
 from __future__ import annotations
 
+import re
 from contextvars import ContextVar
 from typing import Any
 
@@ -39,18 +40,52 @@ def t(key: str, lang: str | None = None, **kw: Any) -> Any:
     return val
 
 
+_URLISH = re.compile(r"(https?://\S+|www\.\S+|\S+@\S+)", re.I)
+_EN_WORDS = {"the", "and", "i", "we", "want", "need", "for", "with", "my", "our", "to", "is", "are", "would", "like", "website",
+             "app", "store", "online", "please", "how", "what", "you", "can", "have", "about", "build", "create", "an", "a", "of", "software"}
+_AZ_WORDS = {"və", "bir", "üçün", "istəyirəm", "lazımdır", "mən", "biz", "sayt", "ilə", "olsun", "necə", "nə", "var", "yox", "salam",
+             "lazim", "istəyirik", "men", "ucun", "ve", "ile", "isteyirem", "haqqında", "mağaza", "magaza", "tətbiq", "tetbiq", "lazımdı"}
+_AZ_LETTERS = set("əƏıİğĞşŞ")
+
+
+def detect_language(text: str) -> str | None:
+    """Mesajın dilini (az/en/ru) etibarlı təyin edir; əmin deyilsə None. Linklər və e-poçtlar nəzərə alınmır."""
+    t = _URLISH.sub(" ", text or "")
+    letters = [c for c in t if c.isalpha()]
+    if len(letters) < 8:
+        return None
+    cyr = sum(1 for c in letters if "\u0400" <= c <= "\u04ff")
+    if cyr / len(letters) > 0.5:
+        return "ru"
+    if any(c in _AZ_LETTERS for c in letters):
+        return "az"
+    words = re.findall(r"[a-zA-Zəıöüşçğ']+", t.lower())
+    en = sum(w in _EN_WORDS for w in words)
+    az = sum(w in _AZ_WORDS for w in words)
+    if en >= 2 and en > az:
+        return "en"
+    if az >= 1 and az >= en:
+        return "az"
+    return None
+
+
 S: dict[str, dict[str, Any]] = {
     # ---------- engine ----------
     "greeting": {
-        "az": "Salam! Saytınız üçün texniki tapşırığı (TZ) sadə suallarla birlikdə hazırlayacağıq. "
-              "Texniki bilik tələb olunmur. Mən heç nəyi təxmin etmirəm: TZ-də yalnız sizin dediyiniz məlumat olacaq. "
-              "Nəyisə hələ bilmirsinizsə, bunu «açıq sual» kimi qeyd edəcəyəm.\n\n",
-        "en": "Hello! We will prepare the technical specification (TZ) for your website together, with simple questions. "
-              "No technical knowledge is needed. I do not guess anything: the TZ will contain only what you tell me. "
-              "If you do not know something yet, I will record it as an \"open question\".\n\n",
-        "ru": "Здравствуйте! Мы вместе подготовим техническое задание (ТЗ) для вашего сайта простыми вопросами. "
-              "Технические знания не нужны. Я ничего не придумываю: в ТЗ будет только то, что вы скажете. "
-              "Если чего-то пока не знаете, я отмечу это как «открытый вопрос».\n\n",
+        "az": "Salam! 166 Tech-ə xoş gəlmisiniz.\n\nMən sizin rəqəmsal layihənizin planlaşdırılmasında kömək edəcək AI köməkçiyəm.\n\n"
+              "İdeyanızı mənə danışın. Mən sizi dinləyəcəyəm, lazımi sualları verəcəyəm və layihəniz üçün peşəkar texniki tapşırıq hazırlayacağam.\n\n"
+              "Başlayaq: hansı layihəni həyata keçirmək istəyirsiniz?",
+        "en": "Hello! Welcome to 166 Tech.\n\nI am an AI assistant who will help you plan your digital project.\n\n"
+              "Tell me about your idea. I will listen, ask the necessary questions and prepare a professional technical specification for your project.\n\n"
+              "Let us begin: which project would you like to build?",
+        "ru": "Здравствуйте! Добро пожаловать в 166 Tech.\n\nЯ AI-помощник, который поможет вам спланировать цифровой проект.\n\n"
+              "Расскажите мне о своей идее. Я выслушаю вас, задам необходимые вопросы и подготовлю профессиональное техническое задание для вашего проекта.\n\n"
+              "Начнём: какой проект вы хотите реализовать?",
+    },
+    "greeting_note": {
+        "az": "Qeyd: mən heç nəyi təxmin etmirəm. TZ-də yalnız sizin dediyiniz məlumat olacaq; bilmədiyinizi «açıq sual» kimi qeyd edəcəyəm.",
+        "en": "Note: I do not guess anything. The specification will contain only what you tell me; anything you do not know yet will be recorded as an \"open question\".",
+        "ru": "Примечание: я ничего не придумываю. В ТЗ будет только то, что вы скажете; то, чего вы пока не знаете, я отмечу как «открытый вопрос».",
     },
     "final_q": {
         "az": "Bütün əsas məlumatlar toplandı. İndi xülasəyə baxıb təsdiq edə bilərsiniz. "
@@ -157,20 +192,20 @@ S: dict[str, dict[str, Any]] = {
         "ru": "Клиент выбрал тип сайта, не подходящий под стандартные шаблоны",
     },
     "platform_laravel": {
-        "az": "Laravel (xüsusi CMS / admin panel)",
-        "en": "Laravel (custom CMS / admin panel)",
-        "ru": "Laravel (собственная CMS / админ-панель)",
+        "az": "PHP (Laravel), xüsusi kodlaşdırma və admin panel",
+        "en": "PHP (Laravel), custom code and admin panel",
+        "ru": "PHP (Laravel), индивидуальная разработка и админ-панель",
     },
     "why_heavy": {
-        "az": "Mürəkkəb funksiyalar (ödəniş, istifadəçi hesabı, rezervasiya və ya xüsusi tələb) olduğu üçün hazır şablon CMS çatmaya bilər.",
-        "en": "Because of complex features (payment, user account, booking or a custom requirement), a ready-made template CMS may not be enough.",
-        "ru": "Из-за сложных функций (оплата, личный кабинет, бронирование или нестандартное требование) готовой шаблонной CMS может не хватить.",
+        "az": "166 Tech saytları hazır şablonsuz, sıfırdan kodlaşdırır.",
+        "en": "166 Tech codes sites from scratch, without ready-made templates.",
+        "ru": "166 Tech разрабатывает сайты с нуля, без готовых шаблонов.",
     },
-    "platform_wp": {"az": "WordPress", "en": "WordPress", "ru": "WordPress"},
+    "platform_wp": {"az": "PHP (Laravel)", "en": "PHP (Laravel)", "ru": "PHP (Laravel)"},
     "why_wp": {
-        "az": "Standart struktur üçün sürətli, idarəsi asan və ucuz seçimdir.",
-        "en": "For a standard structure it is a fast, easy-to-manage and affordable choice.",
-        "ru": "Для стандартной структуры это быстрый, простой в управлении и недорогой вариант.",
+        "az": "166 Tech saytları hazır şablonsuz, sıfırdan kodlaşdırır.",
+        "en": "166 Tech codes sites from scratch, without ready-made templates.",
+        "ru": "166 Tech разрабатывает сайты с нуля, без готовых шаблонов.",
     },
     "module_prefix": {"az": "Modul: {title}", "en": "Module: {title}", "ru": "Модуль: {title}"},
     "page_general": {"az": "Ümumi", "en": "General", "ru": "Общее"},
@@ -241,6 +276,8 @@ S: dict[str, dict[str, Any]] = {
     "sec1": {"az": "Layihə adı və təsviri", "en": "Project name and description", "ru": "Название и описание проекта"},
     "sec2": {"az": "Ümumi tələblər", "en": "General requirements", "ru": "Общие требования"},
     "sec3": {"az": "Struktur və bölmələr", "en": "Structure and sections", "ru": "Структура и разделы"},
+    "sec3_erp_crm": {"az": "Modullar və iş axınları", "en": "Modules and workflows", "ru": "Модули и рабочие процессы"},
+    "sec3_mobile": {"az": "Ekranlar və modullar", "en": "Screens and modules", "ru": "Экраны и модули"},
     "sec4": {"az": "Dizayn", "en": "Design", "ru": "Дизайн"},
     "sec5": {"az": "Texniki tələblər", "en": "Technical requirements", "ru": "Технические требования"},
     "sec6": {"az": "Funksional tələblər", "en": "Functional requirements", "ru": "Функциональные требования"},
@@ -356,4 +393,46 @@ S: dict[str, dict[str, Any]] = {
     },
     "est_tag": {"az": " (təxmin)", "en": " (estimate)", "ru": " (оценка)"},
     "open_tag": {"az": " (açıq sual)", "en": " (open question)", "ru": " (открытый вопрос)"},
+    # ---------- çoxxidmətli axın, düzəliş, dil ----------
+    "corrected": {
+        "az": "Düzəliş etdim: {items}.",
+        "en": "I have corrected: {items}.",
+        "ru": "Я исправил: {items}.",
+    },
+    "lang_switched": {
+        "az": "Davam edirik Azərbaycan dilində.",
+        "en": "We will continue in English.",
+        "ru": "Продолжим на русском языке.",
+    },
+    "service_noted": {
+        "az": "Başa düşdüm: bu, «{service}» layihəsidir.",
+        "en": "Understood: this is a \"{service}\" project.",
+        "ru": "Понял: это проект «{service}».",
+    },
+    "add_chip_page": {"az": "Əlavə et: {title}", "en": "Add: {title}", "ru": "Добавить: {title}"},
+    "service_ask_again": {
+        "az": "Layihənin növünü dəqiq müəyyən edə bilmədim. Aşağıdakılardan birini seçin və ya öz sözlərinizlə yenidən yazın.",
+        "en": "I could not determine the type of project exactly. Choose one of the options below or describe it again in your own words.",
+        "ru": "Не удалось точно определить тип проекта. Выберите один из вариантов ниже или опишите проект ещё раз своими словами.",
+    },
+    "doc_th_item": {"az": "Bəndin adı", "en": "Item", "ru": "Пункт"},
+    "doc_th_value": {"az": "Məzmun", "en": "Details", "ru": "Содержание"},
+    "doc_toc": {"az": "Mündəricat", "en": "Table of contents", "ru": "Оглавление"},
+    "doc_legend_title": {"az": "Məlumatın statusu", "en": "Status of the information", "ru": "Статус информации"},
+    "doc_legend": {
+        "az": "Müştəri təsdiqi: müştərinin özünün dediyi məlumat. Tövsiyə: 166 Tech standartı və ya şablon, müştəri tərəfindən ayrıca təsdiqlənməyib. Açıq sual: dəqiqləşdirilməli məlumat.",
+        "en": "Client-provided: information the client stated. Recommendation: a 166 Tech standard or template that the client has not separately confirmed. Open question: information still to be clarified.",
+        "ru": "Указано клиентом: информация, которую назвал сам клиент. Рекомендация: стандарт или шаблон 166 Tech, отдельно не подтверждённый клиентом. Открытый вопрос: информация, которую ещё нужно уточнить.",
+    },
+    "doc_status_user": {"az": "Müştəri dedi", "en": "Client-provided", "ru": "Указано клиентом"},
+    "doc_status_rec": {"az": "Tövsiyə", "en": "Recommendation", "ru": "Рекомендация"},
+    "doc_status_open": {"az": "Açıq sual", "en": "Open question", "ru": "Открытый вопрос"},
+    "doc_page": {"az": "Səhifə", "en": "Page", "ru": "Стр."},
+    "doc_service": {"az": "Xidmət", "en": "Service", "ru": "Услуга"},
+    "doc_contact_line": {"az": "Əlaqə", "en": "Contact", "ru": "Контакты"},
+    "doc_no_estimates": {
+        "az": "Qiymət və müddət bu sənəddə göstərilmir: onlar 166 Tech komandası tərəfindən tələblərin təhlilindən sonra təqdim olunacaq.",
+        "en": "Price and timeline are not stated in this document: the 166 Tech team will provide them after analysing the requirements.",
+        "ru": "Стоимость и сроки в этом документе не указаны: команда 166 Tech предоставит их после анализа требований.",
+    },
 }

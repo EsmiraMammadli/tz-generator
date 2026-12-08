@@ -48,6 +48,8 @@ const api = {
   deleteFile: (id, fid) => json(request('DELETE', `/sessions/${id}/files/${fid}`)),
   confirm: (id) => json(request('POST', `/sessions/${id}/confirm`)),
   deleteSession: (id) => json(request('DELETE', `/sessions/${id}`)),
+  setLanguage: (id, language) => json(request('POST', `/sessions/${id}/language`, { language })),
+  getConfig: () => json(request('GET', '/api/config')),
   sendFeedback: (id, rating, comment) => json(request('POST', `/sessions/${id}/feedback`, { rating, comment })),
   async download(id, format) {
     const res = await request('GET', `/sessions/${id}/download?format=${format}`);
@@ -64,6 +66,19 @@ const api = {
 
 /* ---------- 2. Sessiya ID-si (localStorage, try/catch ilə) ---------- */
 const SESSION_KEY = 'ai_tz_session_id';
+const PROJECTS_KEY = 'tz166_projects';
+/** Əvvəlki layihələr: yalnız bu brauzerdə saxlanan {id, title, service, progress, ts} siyahısı (sessiya ID-si giriş açarıdır). */
+const projects = {
+  list() { try { return JSON.parse(localStorage.getItem(PROJECTS_KEY) || '[]'); } catch (e) { return []; } },
+  save(l) { try { localStorage.setItem(PROJECTS_KEY, JSON.stringify(l.slice(0, 20))); } catch (e) { /* private rejim */ } },
+  upsert(id, patch) {
+    const l = this.list();
+    const i = l.findIndex((p) => p.id === id);
+    if (i >= 0) l[i] = { ...l[i], ...patch, ts: Date.now() }; else l.unshift({ id, title: '', service: '', progress: 0, ...patch, ts: Date.now() });
+    this.save(l);
+  },
+  remove(id) { this.save(this.list().filter((p) => p.id !== id)); },
+};
 const store = {
   get() { try { return localStorage.getItem(SESSION_KEY); } catch (e) { return null; } },
   set(v) { try { localStorage.setItem(SESSION_KEY, v); } catch (e) { /* private rejim */ } },
@@ -82,6 +97,8 @@ const el = {
   editBtn: $('edit-btn'), confirmBtn: $('confirm-btn'), docx: $('download-docx'), pdf: $('download-pdf'),
   deleteBtn: $('delete-data-btn'), deleteModal: $('delete-modal'), modalCancel: $('modal-cancel-btn'),
   modalDelete: $('modal-confirm-delete-btn'), viewSummary: $('view-summary-btn'),
+  newBtn: $('new-project-btn'), projectsList: $('projects-list'), sideStatus: $('side-status'), aiWarn: $('ai-warning'),
+  menuBtn: $('menu-btn'), side: $('side'), scrim: $('scrim'), subtitle: $('chat-subtitle'),
   finishChat: $('finish-chat-direct-btn'), stars: $('star-rating-box'), sendFeedback: $('send-feedback-btn'),
 };
 
@@ -240,6 +257,8 @@ function onChip(text) {
 }
 
 function applyTurn(res) {
+  const lang = res.state && res.state.language;
+  if (lang && lang !== I18N.getLang()) I18N.setLang(lang);   // AI müştərinin dilini təyin etdi: interfeys də keçir
   applyState(res.state);
   appendAiMessage(res);
 }
@@ -383,8 +402,8 @@ async function runPageOps(ops) {
 
 /* ---------- 8. İrəliləyiş paneli ---------- */
 const STATUS_TEXT = { completed: 'Tamamlandı', in_progress: 'Davam edir', pending: 'Gözləyir' };
-const SOURCE_TEXT = { user: 'Siz dediniz', inferred: 'Təxmin edildi (təsdiq lazımdır)', template: 'Şablondan',
-  calculated: 'Hesablanıb', open: 'Dəqiqləşdirilməlidir' };
+const SOURCE_TEXT = { user: 'Siz dediniz', inferred: 'Təxmin edildi (təsdiq lazımdır)', template: 'Tövsiyə',
+  calculated: 'Tövsiyə', open: 'Dəqiqləşdirilməlidir' };
 const sourceTag = (src) => (SOURCE_TEXT[src] ? h('span', { class: `source-tag ${src}` }, T(SOURCE_TEXT[src])) : null);
 const expanded = new Set();
 
@@ -395,13 +414,104 @@ function applyState(st) {
   el.progressText.textContent = `${st.progress}%`;
   renderSections(st.sections || []);
   document.querySelectorAll('[data-tree]').forEach(renderTree);
+  if (el.subtitle) el.subtitle.textContent = st.service_label || T('Layihənizin növü söhbət zamanı müəyyən olunur');
+  if (State.sessionId) projects.upsert(State.sessionId, { title: st.project_name || '', service: st.service_label || '', progress: st.progress });
+  renderSide(st);
+}
+
+function renderSide(st) {
+  if (!el.sideStatus) return;
+  const sid = State.sessionId;
+  el.sideStatus.replaceChildren(
+    h('div', { class: 'side-label' }, T('Cari layihənin statusu')),
+    sid ? h('div', { class: 'side-status-body' },
+      h('strong', {}, (st && st.service_label) || T('Xidmət hələ seçilməyib')),
+      h('div', { class: 'mini-track' }, h('div', { style: `width:${(st && st.progress) || 0}%` })),
+      h('span', { class: 'muted' }, `${(st && st.progress) || 0}% · ${(st && st.ready) ? T('Xülasəyə hazırdır') : T('Davam edir')}`))
+      : h('span', { class: 'muted' }, T('Aktiv layihə yoxdur')));
+  renderProjects();
+}
+
+function renderProjects() {
+  if (!el.projectsList) return;
+  const l = projects.list();
+  el.projectsList.replaceChildren(...(l.length ? l.map((p) => h('div', { class: 'project-row' },
+    h('button', { class: 'project-item' + (p.id === State.sessionId ? ' active' : ''), type: 'button',
+      onclick: () => { closeSide(); restoreSession(p.id); } },
+      h('span', { class: 'project-title' }, p.title || p.service || T('Yeni layihə')),
+      h('span', { class: 'project-meta' }, `${p.service || '—'} · ${p.progress || 0}%`)),
+    deleteProjectBtn(p.id))) : [h('span', { class: 'muted pad' }, T('Hələ layihə yoxdur'))]));
+}
+
+/** Layihəni serverdən və siyahıdan silir. Səhvən silinməsin deyə 3 saniyə ərzində ikinci klik tələb olunur. */
+function deleteProjectBtn(id) {
+  const trash = () => {   // SVG ayrıca namespace tələb edir (h() HTML element yaradır)
+    const NS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(NS, 'svg');
+    [['width', '15'], ['height', '15'], ['viewBox', '0 0 24 24'], ['fill', 'none'], ['stroke', 'currentColor'], ['stroke-width', '2'],
+      ['stroke-linecap', 'round'], ['aria-hidden', 'true']].forEach(([k, v]) => svg.setAttribute(k, v));
+    const path = document.createElementNS(NS, 'path');
+    path.setAttribute('d', 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6');
+    svg.append(path);
+    return svg;
+  };
+  const btn = h('button', { class: 'project-del', type: 'button', title: T('Sil'), 'aria-label': T('Layihəni sil') }, trash());
+  let armed = null;
+  btn.addEventListener('click', async (e) => {
+    e.stopPropagation();
+    if (!armed) {
+      btn.classList.add('armed'); btn.textContent = T('Əminsiniz?');
+      armed = setTimeout(() => { armed = null; btn.classList.remove('armed'); btn.replaceChildren(trash()); }, 3000);
+      return;
+    }
+    clearTimeout(armed);
+    try {
+      await api.deleteSession(id);
+    } catch (err) {
+      if (err.status !== 404) return handleApiError(err);   // 404: artıq silinib, siyahıdan çıxarmaq kifayətdir
+    }
+    projects.remove(id);
+    if (State.sessionId === id) {
+      State.sessionId = null; store.clear();
+      el.restoreBtn.classList.add('hidden');
+      applyState({ progress: 0, sections: [], page_tree: [] });
+      navigateTo('welcome');
+    }
+    renderSide(null);
+  });
+  return btn;
+}
+
+function closeSide() { if (el.side) el.side.classList.remove('open'); if (el.scrim) el.scrim.classList.add('hidden'); }
+function openSide() { el.side.classList.add('open'); el.scrim.classList.remove('hidden'); }
+
+let panelEditKey = null;   // yan paneldə açıq redaktor: 'f:<sahə id>'
+let panelNote = '';        // saxlama nəticəsi haqqında qısa qeyd
+let lastSections = [];
+function rerenderPanel() { renderSections(lastSections); }
+
+/** Paneldə bir sətir: «Ad: dəyər» + qələm. Qələm kartı açıb-bağlamır (stopPropagation); redaktor eynidir (xülasədəki ilə). */
+function panelRow(i) {
+  if (i.editable && i.field_id && panelEditKey === 'f:' + i.field_id) {
+    const box = fieldEditor(i);
+    box.addEventListener('click', (e) => e.stopPropagation());
+    return box;
+  }
+  const row = h('div', { class: 'panel-row' }, h('span', {}, h('strong', {}, i.label + ': '), String(i.value)));
+  if (i.editable && i.field_id) {
+    row.append(h('button', { class: 'tree-btn inline-edit', type: 'button', title: T('Dəyiş'), 'aria-label': T('Dəyiş'),
+      onclick: (e) => { e.stopPropagation(); panelNote = ''; panelEditKey = 'f:' + i.field_id; rerenderPanel(); } }, icon('fa-solid fa-pen')));
+  }
+  return row;
 }
 
 function renderSections(sections) {
-  el.sections.replaceChildren(...sections.map((s) => {
-    const open = expanded.has(s.id);
+  lastSections = sections;
+  const note = panelNote ? [h('div', { class: 'edit-notice ok' }, h('span', {}, panelNote))] : [];
+  el.sections.replaceChildren(...note, ...sections.map((s) => {
+    const open = expanded.has(s.id) || (panelEditKey && s.items.some((i) => 'f:' + i.field_id === panelEditKey));
     const details = open ? h('div', { class: 'section-details' },
-      s.items.filter((i) => !i.req).slice(0, 10).map((i) => h('div', {}, h('strong', {}, i.label + ': '), String(i.value))),
+      s.items.filter((i) => !i.req).slice(0, 10).map(panelRow),
       s.items.some((i) => i.req) ? h('div', { class: 'muted' }, T('+ {n} standart tələb', { n: s.items.filter((i) => i.req).length })) : null) : null;
     return h('div', { class: 'section-nav-item' + (open ? ' active' : ''), 'data-section': s.id,
       onclick: () => { open ? expanded.delete(s.id) : expanded.add(s.id); renderSections(sections); } },
@@ -449,13 +559,15 @@ async function saveAnswers(body) {
   try {
     const res = await api.editAnswers(State.sessionId, body);
     State.summary = res.summary;
-    editingKey = null;
+    editingKey = null; panelEditKey = null;
     const parts = [res.needs_chat ? T('Bu düzəlişə görə yeni suallar əlavə olundu. Söhbətdə cavablandıra bilərsiniz.') : T('Dəyişiklik yadda saxlanıldı.')];
     if (res.dropped && res.dropped.length) parts.push(T('Artıq lazım olmayan məlumat silindi: {list}.', { list: res.dropped.join(', ') }));
     if (res.rejected && res.rejected.length) parts.push(T('Qəbul olunmadı: {list}.', { list: res.rejected.join(', ') }));
     State.notice = { kind: res.needs_chat ? 'chat' : 'ok', text: parts.join(' ') };
     applyState(res.state);
-    renderSummary(State.summary);
+    if (State.screen === 'summary') renderSummary(State.summary);
+    else panelNote = parts.join(' ');
+    rerenderPanel();
   } catch (err) {
     if (err.status === 422 && err.detail && err.detail.code === 'invalid_value') {
       return showError(T('Cavab qəbul olunmadı. Dəyəri yoxlayıb yenidən yazın.'));
@@ -464,7 +576,7 @@ async function saveAnswers(body) {
   }
 }
 
-function cancelEdit() { editingKey = null; renderSummary(State.summary); }
+function cancelEdit() { editingKey = null; panelEditKey = null; if (State.screen === 'summary') renderSummary(State.summary); else rerenderPanel(); }
 
 function editorActions(onSave, extra) {
   return h('div', { class: 'tree-edit-actions' },
@@ -499,7 +611,7 @@ function fieldEditor(i) {
     saveAnswers({ fields: { [i.field_id]: v } });
   };
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') cancelEdit();
+    if (e.key === 'Escape') { e.stopPropagation(); cancelEdit(); }
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save(); }
   });
   const later = i.skippable === false ? null : h('button', { type: 'button', class: 'btn btn-secondary btn-sm',
@@ -522,7 +634,7 @@ function summaryPageContent(p) {
   if (editingKey === 'p:' + p.id) {
     const ta = h('textarea', { class: 'edit-input', rows: '3', maxlength: '800', 'aria-label': T('Səhifənin məzmunu') });
     ta.value = p.content || '';
-    ta.addEventListener('keydown', (e) => { if (e.key === 'Escape') cancelEdit(); });
+    ta.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); cancelEdit(); } });
     setTimeout(() => ta.focus(), 0);
     return h('div', { class: 'inline-editor' }, h('strong', {}, `${p.name}: ${T('Səhifənin məzmunu')}`), ta,
       editorActions(() => saveAnswers({ page_content: { [p.id]: ta.value.trim() } })));
@@ -554,7 +666,7 @@ function renderSummary(tz) {
     const inferred = s.items.some((i) => i.source === 'inferred' || i.source === 'open');
     const long = [5, 6, 7].includes(s.number);
     let body;
-    if (s.number === 3) {
+    if (s.number === 3 && ['website', 'erp_crm', 'mobile'].includes(tz.service)) {
       body = h('ul', { class: 'tree-list' }, tz.page_tree.map((p) => h('li', { class: 'tree-item' },
         h('div', { class: 'tree-item-text' },
           h('span', { class: 'tree-item-title' }, icon('fa-regular fa-file-lines'), p.name,
@@ -566,7 +678,7 @@ function renderSummary(tz) {
     } else {
       body = h('div', {}, s.items.length ? s.items.map(shortRow) : h('p', { class: 'muted' }, T('Məlumat hələ toplanmayıb.')));
     }
-    const extra = s.number === 10 && tz.budget.phases ? phasesTable(tz.budget) : null;
+    const extra = s.number === 10 && tz.estimates && tz.budget.phases && tz.budget.phases.length ? phasesTable(tz.budget) : null;
     return h('div', { class: 'summary-card' + (inferred ? ' has-warning' : '') },
       h('div', { class: 'card-header-bar' }, h('h3', {}, s.title),
         sourceTag(s.source)),
@@ -630,6 +742,7 @@ el.startBtn.addEventListener('click', async () => {
     const res = await api.createSession(I18N.getLang());
     State.sessionId = res.session_id;
     store.set(res.session_id);
+    projects.upsert(res.session_id, {});
     el.chatMessages.replaceChildren();
     applyState(res.state);
     navigateTo('chat');
@@ -642,15 +755,16 @@ el.startBtn.addEventListener('click', async () => {
   }
 });
 
-el.restoreBtn.addEventListener('click', restoreSession);
+el.restoreBtn.addEventListener('click', () => restoreSession());
 
-async function restoreSession() {
-  const id = store.get();
+async function restoreSession(idArg) {
+  const id = typeof idArg === 'string' ? idArg : store.get();
   if (!id) return;
   hideError();
   try {
     const res = await api.getState(id);
     State.sessionId = id;
+    store.set(id);
     if (res.language) I18N.setLang(res.language);
     el.chatMessages.replaceChildren();
     applyState(res.state);
@@ -667,8 +781,12 @@ async function restoreSession() {
       navigateTo('chat');
     }
   } catch (err) {
-    if (err.kind === 'session') { store.clear(); el.restoreBtn.classList.add('hidden'); }
-    handleApiError(err, restoreSession);
+    if (err.kind === 'session') {   // sessiya müddəti bitib və ya silinib: siyahıdan çıxar
+      projects.remove(id); if (store.get() === id) store.clear();
+      el.restoreBtn.classList.add('hidden'); renderProjects();
+      return showError(T('Bu layihənin müddəti bitib və ya silinib. Yeni layihə başladın.'));
+    }
+    handleApiError(err, () => restoreSession(id));
   }
 }
 
@@ -683,7 +801,7 @@ el.chatInput.addEventListener('keydown', (e) => {
 el.sendBtn.addEventListener('click', sendFromInput);
 
 const toggle = $('toggle-sidebar-btn');
-if (toggle) toggle.addEventListener('click', () => $('progress-sidebar').classList.toggle('collapsed'));
+if (toggle) toggle.addEventListener('click', () => $('progress-sidebar').classList.toggle('open'));
 
 el.viewSummary.addEventListener('click', openSummary);
 el.finishChat.addEventListener('click', openSummary);
@@ -808,6 +926,7 @@ el.modalCancel.addEventListener('click', () => el.deleteModal.classList.add('hid
 el.modalDelete.addEventListener('click', async () => {
   try {
     await api.deleteSession(State.sessionId);
+    projects.remove(State.sessionId);
     store.clear();
     const box = el.deleteModal;           // alert() əvəzinə modalın içində təsdiq
     box.querySelector('h3').textContent = T('Bütün məlumatlarınız silindi.');
@@ -845,16 +964,39 @@ el.resetBtn.addEventListener('click', () => {   // confirm() əvəzi: 3 saniyə 
 });
 
 /* ---------- 11. Başlanğıc ---------- */
-window.addEventListener('DOMContentLoaded', () => {
+window.addEventListener('DOMContentLoaded', async () => {
   if (store.get()) el.restoreBtn.classList.remove('hidden');
   I18N.setLang(I18N.savedLang(), false);
-  document.querySelectorAll('.lang-btn').forEach((b) => b.addEventListener('click', () => {
-    if (State.sessionId && State.screen !== 'welcome') {   // dil sessiyanın əvvəlində seçilir
-      return showError(T('Dili yalnız söhbətin əvvəlində seçmək olar. Yeni dildə başlamaq üçün «Sıfırla» düyməsini basın.'));
+  document.querySelectorAll('.lang-btn').forEach((b) => b.addEventListener('click', async () => {
+    const lang = b.dataset.lang;
+    if (State.sessionId && State.screen === 'chat') {   // aktiv söhbət: server saxlanmış cavabları çevirir, sual yeni dildə təkrarlanır
+      if (State.busy) return;
+      try {
+        setBusy(true);
+        I18N.setLang(lang);
+        applyTurn(await api.setLanguage(State.sessionId, lang));
+      } catch (err) { handleApiError(err); } finally { setBusy(false); }
+      return;
     }
-    I18N.setLang(b.dataset.lang);
+    I18N.setLang(lang);
   }));
+  if (el.newBtn) el.newBtn.addEventListener('click', () => {
+    closeSide();
+    State.sessionId = null; store.clear();
+    el.consent.checked = false; el.startBtn.disabled = true;
+    applyState({ progress: 0, sections: [], page_tree: [] });
+    navigateTo('welcome');
+  });
+  if (el.menuBtn) el.menuBtn.addEventListener('click', openSide);
+  const wc = $('ai-warning-close');
+  if (wc) wc.addEventListener('click', () => el.aiWarn.classList.add('hidden'));
+  if (el.scrim) el.scrim.addEventListener('click', closeSide);
+  renderSide(null);
   paintStars();
   window.addEventListener('offline', () => showError(T('İnternet bağlantısı kəsilib.')));
   window.addEventListener('online', hideError);
+  try {   // AI açarı yoxdursa dürüst xəbərdarlıq: real AI aktiv deyil
+    const cfg = await api.getConfig();
+    if (el.aiWarn && !cfg.ai_ready) el.aiWarn.classList.remove('hidden');
+  } catch (e) { /* konfiqurasiya əlçatmazdırsa xəbərdarlıq göstərilmir */ }
 });

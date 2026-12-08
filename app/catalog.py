@@ -1,6 +1,7 @@
 """YAML data fayllarının yüklənməsi və mətn uyğunlaşdırma köməkçiləri."""
 from __future__ import annotations
 
+import difflib
 import re
 from functools import lru_cache
 from typing import Any, Optional
@@ -47,7 +48,28 @@ def _questions() -> dict:
     return _questions_l(i18n.cur())
 
 
+@lru_cache
+def _knowledge_l(lang: str) -> dict:
+    return i18n.loc(_load("knowledge.yaml"), lang)
+
+
+def knowledge(lang: str | None = None) -> dict:
+    return _knowledge_l(lang or i18n.cur())
+
+
+def explain(text: str) -> Optional[str]:
+    """«X nədir?» tipli sualda glossary-dən qısa izah (açarsız rejim və LLM kontekstidir). Tapılmazsa None."""
+    t = fold(text)
+    best, best_len = None, 0
+    for g in knowledge().get("glossary", []):
+        for kw in g.get("kw", []):
+            if kw_in(kw, t) and len(kw) > best_len:
+                best, best_len = g["text"], len(kw)
+    return best
+
+
 def reload() -> None:
+    _knowledge_l.cache_clear()
     for f in (_modules_file_l, _templates_l, _questions_l):
         f.cache_clear()
 
@@ -64,6 +86,17 @@ def fold(s: str) -> str:
     return norm(s).translate(_AZ)
 
 
+def fuzzy_kw(kw: str, text_folded: str) -> bool:
+    """Yazı səhvi: tək sözlü açar söz (≥5 hərf) mətndəki sözə çox oxşayırsa (məs. «magza» ≈ «magaza»). Yalnız dəqiq uyğunluq tapılmayanda istifadə olunur."""
+    k = fold(kw)
+    if " " in k or len(k) < 5:
+        return False
+    for tok in re.findall(r"\w+", text_folded):
+        if abs(len(tok) - len(k)) <= 2 and len(tok) >= 4 and difflib.SequenceMatcher(None, k, tok).ratio() >= 0.84:
+            return True
+    return False
+
+
 def kw_in(kw: str, text_folded: str) -> bool:
     k = fold(kw)
     if " " in k or len(k) <= 2:
@@ -78,6 +111,10 @@ def pricing() -> dict:
 
 def base_requirements() -> dict:
     return _modules_file()["base_requirements"]
+
+
+def service_requirements() -> dict:
+    return _modules_file().get("service_requirements", {})
 
 
 def heavy_modules() -> set[str]:
@@ -131,14 +168,61 @@ def field(fid: str) -> Optional[dict]:
 
 
 def option_by_label(fid: str, label: Any) -> Optional[dict]:
+    """Etiketə görə seçim. Dil dəyişəndən sonra da (saxlanmış etiket başqa dildə ola bilər) eyni seçim tapılır."""
     f = field(fid) or {}
     if not isinstance(label, str):
         return None
     n = fold(label)
-    for o in f.get("options", []):
+    opts = f.get("options", [])
+    for o in opts:
         if fold(o["label"]) == n:
             return o
+    for lang in i18n.LANGS:  # başqa dildəki etiket: eyni indeksdəki cari dil seçimi
+        if lang == i18n.cur():
+            continue
+        other = (_questions_l(lang)["fields"].get(fid) or {}).get("options", [])
+        for i, o in enumerate(other):
+            if i < len(opts) and fold(o["label"]) == n:
+                return opts[i]
     return None
+
+
+def relocalize_value(fid: str, label: Any, lang: str) -> Any:
+    """Saxlanmış seçim etiketini `lang` dilinə çevirir (tapılmazsa olduğu kimi qalır: sərbəst mətn)."""
+    if not isinstance(label, str):
+        return label
+    f = field(fid) or {}
+    if f.get("type") not in ("choice", "languages"):
+        return label
+    opt = option_by_label(fid, label)
+    if not opt:
+        return label
+    opts = f.get("options", [])
+    idx = opts.index(opt)
+    target = (_questions_l(lang)["fields"].get(fid) or {}).get("options", [])
+    return target[idx]["label"] if idx < len(target) else label
+
+
+def field_text(fid: str, key: str, service: Optional[str]) -> str:
+    """Sahənin mətni; xidmətə xas yazı (`by_service`) varsa onu qaytarır."""
+    f = field(fid) or {}
+    over = (f.get("by_service") or {}).get(service or "", {})
+    return over.get(key) or f.get(key, "")
+
+
+def service_cfg(block: str, service: Optional[str]) -> dict:
+    """structure_question / page_content_question: xidmətə görə mətn üstünlüyü (erp_crm, mobile) əsas mətni əvəz edir."""
+    base = dict(questions_cfg()[block])
+    over = (base.pop("by_service", None) or {}).get(service or "", {})
+    base.update(over)
+    return base
+
+
+def service_label(value: Optional[str]) -> str:
+    for o in (field("service") or {}).get("options", []):
+        if o["value"] == value:
+            return o["label"]
+    return value or ""
 
 
 def questions_cfg() -> dict:
