@@ -1,7 +1,11 @@
 """FastAPI tətbiqi: API müqaviləsi (kontekst Bölmə 5) + statik UI."""
 from __future__ import annotations
 
+import hashlib
+import hmac
 import logging
+import re
+import secrets
 import shutil
 import time
 from pathlib import Path
@@ -10,6 +14,7 @@ from contextlib import asynccontextmanager
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
+from starlette.concurrency import run_in_threadpool
 from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session
 
@@ -50,9 +55,32 @@ CSP = ("default-src 'self'; script-src 'self'; "
        "connect-src 'self'; frame-ancestors 'none'")
 
 
+# ---------- sessiya sahibliyi ----------
+# Sessiya ID-si tək başına açar olmasın: sessiyanı yaradan brauzerin HttpOnly cookie-si də lazımdır.
+# Başqa müştəri ID-ni (link, skrinşot, localStorage) bilsə belə 404 alır. Cookie-si olmayan köhnə sessiyalar əvvəlki kimi açıqdır.
+OWNER_COOKIE = "tz_owner"
+_SID_PATH = re.compile(r"^/sessions/([^/]+)")
+
+
+def owner_hash(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest() if token else ""
+
+
+def _session_owner(sid: str) -> str:
+    """Sessiyanın sahib hash-i; sessiya yoxdursa və ya köhnədirsə boş sətir (adi 404/açıq axın davam edir)."""
+    with db._Session() as s:
+        row = s.get(SessionRow, sid)
+        return str((row.state or {}).get("owner", "")) if row else ""
+
+
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
-    resp = await call_next(request)
+    m = _SID_PATH.match(request.url.path)
+    owner = await run_in_threadpool(_session_owner, m.group(1)) if m else ""
+    if owner and not hmac.compare_digest(owner, owner_hash(request.cookies.get(OWNER_COOKIE, ""))):
+        resp = JSONResponse({"detail": {"code": "session_not_found"}}, status_code=404)
+    else:
+        resp = await call_next(request)
     resp.headers.setdefault("Content-Security-Policy", CSP)
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
     resp.headers.setdefault("Referrer-Policy", "no-referrer")
@@ -102,12 +130,17 @@ def response(state: TZState, res: TurnResult) -> dict:
 
 # ---------- endpoint-lər ----------
 @app.post("/sessions")
-def create_session(body: CreateSessionIn, request: Request, d: Session = Depends(db.get_db)):
+def create_session(body: CreateSessionIn, request: Request, http_resp: Response, d: Session = Depends(db.get_db)):
     if not body.consent:
         raise err(400, "consent_required")
     if wait := limiter.check("new:" + client_key(request)):
         raise HTTPException(429, {"code": "rate_limited", "retry_after": int(wait)}, headers={"Retry-After": str(int(wait))})
-    state = TZState(language=body.language if body.language in i18n.LANGS else "az")
+    token = request.cookies.get(OWNER_COOKIE, "")
+    if len(token) < 32:  # yeni brauzer: gizli kod yarat; mövcud brauzerin bütün layihələri eyni kodla qalır
+        token = secrets.token_urlsafe(32)
+    state = TZState(language=body.language if body.language in i18n.LANGS else "az", owner=owner_hash(token))
+    https = request.url.scheme == "https" or request.headers.get("x-forwarded-proto", "").split(",")[0].strip() == "https"
+    http_resp.set_cookie(OWNER_COOKIE, token, max_age=60 * 60 * 24 * 365, httponly=True, samesite="lax", secure=https, path="/")
     res = engine.start(state)
     row = SessionRow(language=state.language, state={})
     d.add(row)
