@@ -104,6 +104,15 @@ def kw_in(kw: str, text_folded: str) -> bool:
     return any(t == k or (len(k) >= 3 and t.startswith(k)) for t in text_folded.split())
 
 
+def kw_strict(kw: str, text_folded: str) -> bool:
+    """Sərt uyğunluq: 3-4 hərfli açar söz yalnız tam söz kimi («iki» ≠ «ikiside»); uzunlar şəkilçi üçün prefiks ola bilər.
+    «Əlavə» sahə uzun cavabdan çıxarılanda uydurmanın qarşısını almaq üçün."""
+    k = fold(kw)
+    if " " in k or len(k) <= 2:
+        return re.search(rf"(?<!\w){re.escape(k)}(?!\w)", text_folded) is not None
+    return any(t == k or (len(k) >= 5 and t.startswith(k)) for t in text_folded.split())
+
+
 # ---------- modullar ----------
 def pricing() -> dict:
     return _modules_file()["pricing"]

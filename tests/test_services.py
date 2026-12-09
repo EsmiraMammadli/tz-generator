@@ -40,6 +40,12 @@ def drive(c, sid, first, lang_answers=(), limit=90):
     raise AssertionError("söhbət bitmədi: " + r["reply"][:200])
 
 
+# sual mətnindəki açar söz → cavab (ad və telefon yoxlanılır: rəqəmli ad və ya hərfli nömrə qəbul olunmur)
+ANSWERS_BY_KEY = [("telefon nömrə", "+994501234567"), ("номер телефона", "+994501234567"), ("phone number", "+994501234567"),
+                  ("soyadınızı", "Ali Aliyev"), ("имя и фамилию", "Али Алиев"), ("first and last name", "Ali Aliyev"),
+                  ("e-poçt ünvan", "a@b.az"), ("adı", "Atlas"), ("əlaqə", "Ali, +994501234567")]
+
+
 # xidmət → (ilk mesaj, gözlənilən xidmət açarı)
 SERVICES = [
     ("Mənə onlayn mağaza lazımdır", "website"),
@@ -68,7 +74,7 @@ def test_ambiguous_text_is_not_guessed():
 @pytest.mark.parametrize("text,svc", SERVICES)
 def test_every_service_runs_to_the_summary_and_downloads(client, text, svc):
     sid = new(client)
-    r = drive(client, sid, text, [("adı", "Atlas"), ("əlaqə", "Ali, +994501234567"), ("e-poçt", "a@b.az")])
+    r = drive(client, sid, text, ANSWERS_BY_KEY)
     assert r["state"]["service"] == svc
     tz = client.get(f"/sessions/{sid}/summary").json()
     assert tz["service"] == svc and tz["sections"]
@@ -180,7 +186,7 @@ def test_correction_cannot_touch_unasked_or_unanswered_fields():
 def test_estimates_are_hidden_unless_explicitly_enabled(client, monkeypatch):
     monkeypatch.setattr(config, "SHOW_ESTIMATES", False)
     sid = new(client)
-    drive(client, sid, "Mənə onlayn mağaza lazımdır", [("adı", "Atlas")])
+    drive(client, sid, "Mənə onlayn mağaza lazımdır", ANSWERS_BY_KEY)
     tz = client.get(f"/sessions/{sid}/summary").json()
     assert tz["estimates"] is False
     blob = str(tz["budget"]) + str([s["title"] for s in tz["sections"]])
@@ -190,14 +196,14 @@ def test_estimates_are_hidden_unless_explicitly_enabled(client, monkeypatch):
 def test_estimates_appear_only_when_enabled(client, monkeypatch):
     monkeypatch.setattr(config, "SHOW_ESTIMATES", True)
     sid = new(client)
-    drive(client, sid, "Mənə onlayn mağaza lazımdır", [("adı", "Atlas")])
+    drive(client, sid, "Mənə onlayn mağaza lazımdır", ANSWERS_BY_KEY)
     assert client.get(f"/sessions/{sid}/summary").json()["estimates"] is True
 
 
 def test_non_website_services_never_show_estimates(client, monkeypatch):
     monkeypatch.setattr(config, "SHOW_ESTIMATES", True)
     sid = new(client)
-    drive(client, sid, "Loqo lazımdır", [("adı", "Atlas")])
+    drive(client, sid, "Loqo lazımdır", ANSWERS_BY_KEY)
     assert client.get(f"/sessions/{sid}/summary").json()["estimates"] is False
 
 

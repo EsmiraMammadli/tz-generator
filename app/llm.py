@@ -46,6 +46,22 @@ REMOVE_WORDS = ["çıxar", "sil", "lazım deyil", "olmasın", "silin",
                 "remove", "delete", "without", "no need", "удал", "убер", "не нужн", "без"]
 
 
+_CONF_PREFIX = ("qals", "uygun", "yaxsi", "tamam", "normal", "eynidir", "razi", "approve", "confirm", "agree",
+                "хорошо", "подход", "согласн", "устраива")
+_CONF_EXACT = {"ok", "okay", "okey", "olar", "he", "beli", "yes", "fine", "good"}
+
+
+def is_confirm(text: str) -> bool:
+    """Strukturun təsdiqi, səhv yazılsa da («qalsin bele», «olar», «yaxsidir»): qısa mətn, əlavə/silmə sözü yoxdur."""
+    f = catalog.fold(text)
+    toks = f.split()
+    if not toks or len(toks) > 6 or "?" in text:
+        return False
+    if _any(ADD_WORDS, f) or _any(REMOVE_WORDS, f):
+        return False
+    return any(t in _CONF_EXACT or t.startswith(_CONF_PREFIX) for t in toks)
+
+
 def is_default_text(text: str) -> bool:
     t = catalog.fold(text)
     return any(catalog.kw_in(w, t) for w in DEFAULT_WORDS)
@@ -95,6 +111,10 @@ class HeuristicExtractor:
                     ext.fields[fid] = m.group(0)
             elif f.get("type") == "text":
                 ext.fields[fid] = text
+            elif f.get("type") == "phone":
+                v = rules.coerce_field(fid, text) or rules.phone_in(text) if not rules.valid_person_name(text) else None
+                if v:
+                    ext.fields[fid] = v
             else:
                 v = rules.coerce_field(fid, text)
                 if v:
@@ -121,33 +141,41 @@ class HeuristicExtractor:
                     if ftype == "choice" and not opt:
                         continue  # allow_other sərbəst mətnini başqa sahəyə yazma
                     ext.fields[fid] = val
-            elif ftype == "email":
-                m = re.search(r"[^@\s]+@[^@\s]+\.[^@\s]{2,}", email_src)
-                if m:
-                    ext.fields[fid] = m.group(0)
+            # e-poçt sahələri (saytın müraciət e-poçtu / müştərinin sənəd e-poçtu) bir-birindən fərqlənir:
+            # başqa sualın cavabındakı e-poçt təxminlə heç bir e-poçt sahəsinə yazılmır
 
     def _structure(self, ctx: Ctx, ext: Extraction, t: str, text: str) -> None:
-        if _any(REMOVE_WORDS, t):
-            for p in ctx.state.structure.pages:
-                if catalog.fold(p.name) in t:
-                    ext.page_ops.append(PageOp(op="remove", name=p.name))
-            return
-        if _any(ADD_WORDS, t):
-            mid = catalog.match_module(text)
-            if mid:
-                ext.page_ops.append(PageOp(op="add", name=catalog.module_title(mid), module_types=[mid]))
-            else:
-                ext.custom_requests.append(CustomRequest(title=text[:80], description=text[:300]))
-            return
-        if _any(CONFIRM_WORDS, t):
+        """Struktur cavabı: təsdiq, və ya (vergül / «və» ilə ayrılmış) hər hissə üçün silmə, ad dəyişmə, əlavə.
+        Heç bir açar söz yoxdursa heç nə uydurulmur: sual təkrarlanır."""
+        if is_confirm(text):
             ext.structure_confirmed = True
-        elif ctx.slot == "structure" and text.strip():
-            # strukturda sərbəst yazılan hər şey (təsdiq/silmə olmayan) əlavə tələbi kimi qəbul edilir
+            return
+        rename = re.compile(r"^(.+?)\s+(?:səhifəsinin\s+|səhifəsini\s+|sehifesinin\s+|sehifesini\s+)?(?:adını|adini)\s+(.+?)\s+(?:et|edin|qoy)\b",
+                            re.IGNORECASE)
+        for clause in [c.strip() for c in re.split(r"[,;\n]+|\s+(?:və|ve|and|и)\s+", text) if c.strip()]:
+            ct = catalog.fold(clause)
+            m = rename.match(clause)
+            if m:
+                ext.page_ops.append(PageOp(op="rename", name=m.group(1).strip(), new_name=m.group(2).strip()))
+            elif _any(REMOVE_WORDS, ct):
+                hit = [p for p in ctx.state.structure.pages if catalog.fold(p.name) in ct]
+                for p in hit:
+                    ext.page_ops.append(PageOp(op="remove", name=p.name))
+                if not hit:  # tapılmadı: mühərrik «strukturda yoxdur» deyəcək
+                    spoken = re.sub(r"\b(səhifəsini|sehifesini|səhifəsi|sehifesi|sil|silin|çıxar|cixar|çıxarın|lazım deyil|lazim deyil)\b", " ", clause,
+                                    flags=re.IGNORECASE).strip()
+                    if spoken:
+                        ext.page_ops.append(PageOp(op="remove", name=spoken[:80]))
+            elif _any(ADD_WORDS, ct):
+                mid = catalog.match_module(clause)
+                if mid:
+                    ext.page_ops.append(PageOp(op="add", name=catalog.module_title(mid), module_types=[mid]))
+                else:
+                    ext.custom_requests.append(CustomRequest(title=clause[:80], description=clause[:300]))
+        if not (ext.page_ops or ext.custom_requests):
             mid = catalog.match_module(text)
-            if mid:
+            if mid and ctx.slot == "structure":
                 ext.page_ops.append(PageOp(op="add", name=catalog.module_title(mid), module_types=[mid]))
-            else:
-                ext.custom_requests.append(CustomRequest(title=text[:80], description=text[:300]))
 
 
 # ---------- provayder statistikası və hər növbənin izi ----------

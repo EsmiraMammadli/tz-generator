@@ -4,11 +4,13 @@ Axın: mesaj → (deterministik uyğunlaşdırma | LLM çıxarışı) → state 
 → ziddiyyət yoxlaması → növbəti sual."""
 from __future__ import annotations
 
+import difflib
 import logging
+import re
 
 from . import catalog, i18n, rules
 from .i18n import set_lang, t
-from .llm import Ctx, Extractor, is_default_text
+from .llm import Ctx, Extractor, is_confirm, is_default_text, llm_mode
 from .schemas import Extraction, Page, PageOp, TurnResult, TZState
 
 log = logging.getLogger("tz.engine")
@@ -92,9 +94,19 @@ def widget_for(slot: str) -> str | None:
             "field:reference_screenshots": "references"}.get(slot)
 
 
+def _ack_in_language(ack: str, lang: str) -> bool:
+    """LLM bəzən başqa dildə təsdiq cümləsi yazır (ingiliscə söhbətdə «Aydındır!»): belə cümlə atılır."""
+    if lang == "en":
+        return not re.search(r"[əıöüçşğƏİÖÜÇŞĞа-яА-ЯёЁ]", ack)
+    if lang == "ru":
+        return bool(re.search(r"[а-яА-ЯёЁ]", ack))
+    return not re.search(r"[а-яА-ЯёЁ]", ack)
+
+
 def _ack(ext: Extraction, state: TZState, fallback: str = "") -> str:
     acks = t("acks")
-    return (ext.ack or fallback or acks[state.turns % len(acks)]).strip()
+    own = ext.ack if ext.ack and _ack_in_language(ext.ack, state.language) else ""
+    return (own or fallback or acks[state.turns % len(acks)]).strip()
 
 
 # ---------- başlanğıc ----------
@@ -110,14 +122,17 @@ def start(state: TZState) -> TurnResult:
 
 
 # ---------- strukturun dəyişdirilməsi ----------
-def apply_page_ops(state: TZState, ops: list[PageOp]) -> list[str]:
-    """Səhifə/modul əməliyyatları. Kataloqda olmayan hər şey custom tələbə çevrilir. Qeydlər qaytarır."""
+def apply_page_ops(state: TZState, ops: list[PageOp], missing: list[str] | None = None) -> list[str]:
+    """Səhifə/modul əməliyyatları. Kataloqda olmayan hər şey custom tələbə çevrilir. Qeydlər qaytarır.
+    `missing` verilibsə: silinməsi/adı dəyişməsi istənən, amma strukturda tapılmayan səhifələrin adları ora yazılır."""
     set_lang(state.language)
     notes: list[str] = []
     for op in ops:
         name = op.name.strip()
         if not name:
             continue
+        if op.op == "add":
+            name = name[:1].upper() + name[1:]  # «bloq» → «Bloq»
         non_web = rules.service_of(state) not in (None, "website")  # ERP/mobil: «səhifə» = modul/ekran, veb kataloqu yoxdur
         mods = [] if non_web else [m for m in op.module_types if catalog.module(m)]
         unknown = [] if non_web else [m for m in op.module_types if not catalog.module(m)]
@@ -144,6 +159,8 @@ def apply_page_ops(state: TZState, ops: list[PageOp]) -> list[str]:
                                       if c.page != page.name and catalog.fold(c.title) not in titles]
                 state.structure.pages.remove(page)
                 notes.append(t("note_page_removed", name=page.name))
+            elif missing is not None:
+                missing.append(name)
         elif op.op == "rename" and (op.new_name or op.purpose is not None):
             page = rules.find_page(state, name)
             if page:
@@ -157,6 +174,8 @@ def apply_page_ops(state: TZState, ops: list[PageOp]) -> list[str]:
                     page.purpose = op.purpose.strip()[:300]
                 notes.append(t("note_renamed", old=old_name, new=new_name) if new_name != old_name
                              else t("note_page_edited", name=new_name))
+            elif missing is not None:
+                missing.append(name)
         elif op.op in ("add_module", "remove_module"):
             page = rules.find_page(state, name)
             holder = page.modules if page else state.structure.global_features
@@ -186,7 +205,7 @@ def _mark_open(state: TZState, slot: str) -> bool:
         return False
     if slot.startswith("field:"):
         fid = slot.split(":", 1)[1]
-        if rules.is_skippable(fid):
+        if rules.is_skippable(fid) or (catalog.field(fid) or {}).get("allow_later"):
             rules.mark_open(state, fid)
             return True
         return False
@@ -247,6 +266,9 @@ def apply_extraction(state: TZState, slot: str, text: str, ext: Extraction) -> b
         val = rules.coerce_field(fid, ext.fields[fid])
         if val is None:
             continue
+        if (extra and fid not in ("service", "site_type") and f.get("type") in ("choice", "languages")
+                and not rules.grounded(fid, val, text)):
+            continue  # müştəri bunu deməyib («ikiside eyni vaxtda» ≠ «2 raund»): vaxtı gələndə soruşulacaq
         old_val = rules.get(state, fid)
         old_type = rules.option_value(state, "site_type") if fid == "site_type" else None
         rules.set_field(state, fid, val, "user")
@@ -279,10 +301,17 @@ def apply_extraction(state: TZState, slot: str, text: str, ext: Extraction) -> b
                          for c in ext.custom_requests if c.title.strip()]
         ext.custom_requests = []
     if ext.page_ops:
-        notes = apply_page_ops(state, ext.page_ops)
+        missing: list[str] = []
+        notes = apply_page_ops(state, ext.page_ops, missing)
+        if missing:  # istənilən səhifə strukturda yoxdur: səssiz keçmə, müştəriyə de
+            warn = " ".join(t("note_page_missing", name=m) for m in missing)
+            ext.answer = (ext.answer.strip() + "\n" + warn).strip()
+            changed = changed or bool(notes)
         if notes:
             state.structure_confirmed = False
             changed = True
+        elif missing:
+            changed = True  # cavab verildi (nəyin tapılmadığı deyiləcək), eyni sual təkrarlanmasın
     for cr in ext.custom_requests:
         if cr.title.strip():
             rules.add_custom(state, cr.title, cr.description, cr.page)
@@ -307,27 +336,46 @@ def apply_extraction(state: TZState, slot: str, text: str, ext: Extraction) -> b
     if slot.startswith("field:"):
         fid = slot.split(":", 1)[1]
         f = catalog.field(fid)
+        if (fid not in state.fields and f["type"] in ("person_name", "phone", "email") and text.strip()
+                and not ext.wants_default and not ext.skip):  # LLM boş qaytarsa belə düzgün ad/nömrə/e-poçt itməsin
+            val = rules.coerce_field(fid, text.strip())
+            if val is not None:
+                rules.set_field(state, fid, val, "user")
+                changed = True
         if (fid not in state.fields and f["type"] == "text" and not ext.wants_default and text.strip()
-                and not ext.noted and not ext.skip):  # «developer ilə dəqiqləşdirəcəm» cavabı dəyər kimi yazılmamalıdır  # LLM başqa sahələri çıxarıbsa bütün mətni bu sahəyə yazma (uydurma olar)
-            rules.set_field(state, fid, text.strip()[:500], "user")  # mətn sahəsində cavab özü dəyərdir
-            changed = True
+                and not ext.noted and not ext.skip
+                and not any(k != fid for k in ext.fields)):  # «developer ilə dəqiqləşdirəcəm» cavabı dəyər kimi yazılmamalıdır  # LLM başqa sahələri çıxarıbsa bütün mətni bu sahəyə yazma (uydurma olar)
+            val = rules.coerce_field(fid, text.strip()[:500])  # sahənin öz yoxlaması (məs. əlaqə məlumatında telefon)
+            if val is not None:
+                rules.set_field(state, fid, val, "user")  # mətn sahəsində cavab özü dəyərdir
+                changed = True
     rules.ensure_requirements(state)
     return changed
+
+
+def _is_skip_text(txt: str, chip: str) -> bool:
+    """«Developer ilə dəqiqləşdirəcəm» düyməsi və ya onun yazı səhvli variantı."""
+    if txt == chip:
+        return True
+    a, b = catalog.fold(txt), catalog.fold(chip)
+    return len(a) >= 10 and difflib.SequenceMatcher(None, a, b).ratio() >= 0.86
 
 
 def _deterministic(state: TZState, slot: str, text: str) -> Extraction | None:
     """Chips və dəqiq uyğunluqlar LLM çağırışı olmadan (kvota qənaəti + uydurmasız)."""
     cfg = catalog.questions_cfg()
     txt = text.strip()
-    if txt == cfg["skip_chip"] and slot.startswith("field:"):
+    if _is_skip_text(txt, cfg["skip_chip"]) and slot.startswith("field:"):
         return Extraction(skip=True)
     if txt == cfg["custom_default_chip"]:
         return Extraction(wants_default=True)
     if slot.startswith("page:"):
-        if txt == cfg["skip_chip"]:
+        if _is_skip_text(txt, cfg["skip_chip"]):
             return Extraction(skip=True)
         if txt == cfg["page_content_question"]["all_later_chip"]:
             return Extraction(skip_rest=True)
+        if rules.is_later(txt):  # «sonra göndərərəm»: məzmun deyil, «sonra» deməkdir
+            return Extraction(skip=True, skip_rest=rules.is_later_all(txt))
     if slot == "structure" and txt == cfg["structure_question"]["chip_ok"]:
         return Extraction(structure_confirmed=True)
     if slot == "structure":
@@ -338,9 +386,17 @@ def _deterministic(state: TZState, slot: str, text: str) -> Extraction | None:
         for mid in tpl.get("suggest", []):
             if txt == t("add_chip", title=catalog.module_title(mid)):
                 return Extraction(page_ops=[PageOp(op="add", name=catalog.module_title(mid), module_types=[mid])])
+    if slot == "structure" and is_confirm(txt):  # «qalsın belə», «olar», «yaxşıdır»
+        return Extraction(structure_confirmed=True)
     if slot.startswith("field:"):
         fid = slot.split(":", 1)[1]
         f = catalog.field(fid)
+        if f.get("default_chip_label") and f.get("default") is not None and rules.is_negative(txt):
+            return Extraction(fields={fid: f["default"]})  # «yoxdu» = «Skrinşotum yoxdur» düyməsi ilə eyni
+        if rules.is_skippable(fid) and rules.is_later(txt):
+            return Extraction(skip=True)
+        if f.get("allow_later") and (rules.is_later(txt) or rules.is_negative(txt)):
+            return Extraction(skip=True)  # «sonra göndərərəm», «no need»: sonsuz təkrar yox, açıq sual
         if f.get("skip_chip_label") and txt == f["skip_chip_label"]:
             return Extraction(skip=True)
         if f.get("default_chip_label") and txt == f["default_chip_label"]:
@@ -398,7 +454,21 @@ def _handle_unknown(state: TZState, slot: str) -> TurnResult:
     return _reask(state, slot, t("dont_guess_structure"))
 
 
-_Q_MARKERS = ("nədir", "nedir", "nə deməkdir", "ne demekdir", "what is", "what are", "what does", "что такое", "что значит", "что это")
+_Q_MARKERS = ("nədir", "nedir", "nədi ", "nedi ", "ne demek", "nə demək", "nə deməkdir", "ne demekdir", "what is", "what are", "what does", "что такое", "что значит", "что это")
+
+
+def _invalid_msg(slot: str, text: str = "") -> str:
+    """Yanlış tipdə cavab (ad, telefon, e-poçt, əlaqə məlumatı, ünvan): nəyin səhv olduğunu deyən mesaj."""
+    if not slot.startswith("field:"):
+        return ""
+    fid = slot.split(":", 1)[1]
+    f = catalog.field(fid) or {}
+    if not rules.is_skippable(fid) and rules.is_clarify_text(text):
+        return t("contact_required")  # «developer ilə dəqiqləşdirəcəm» məcburi sahədə
+    if f.get("invalid"):
+        return f["invalid"]
+    ftype = f.get("type")
+    return t(f"invalid_{ftype}") if ftype in ("person_name", "phone", "email") else ""
 
 
 def _is_question(text: str) -> bool:
@@ -419,6 +489,54 @@ def switch_language(state: TZState, lang: str) -> TurnResult:
     return _reask(state, slot, t("lang_switched"))
 
 
+def _second_pass(state: TZState, text: str, extractor: Extractor, ext: Extraction) -> bool:
+    """İlk uzun mesajdan xidmət məlum olandan sonra: həmin xidmətin sahələri üçün (dil, platforma, büdcə, auditoriya...) yenidən çıxarış.
+    Birinci keçiddə xidmət məlum deyildi və yalnız giriş sahələri çıxarılırdı. Yalnız mətndə əsaslandırılmış, hələ boş sahələr yazılır."""
+    try:
+        nxt = rules.next_slot(state)
+        q_text, _, _ = question_for(nxt, state)
+        ext2 = extractor.extract(Ctx(state=state, text=text, slot=nxt, last_question=q_text))
+    except Exception:  # noqa: BLE001 - ikinci keçid əlavədir: uğursuzluq söhbəti pozmasın
+        log.warning("second_pass_failed")
+        return False
+    keep = {}
+    for fid, raw in ext2.fields.items():
+        f = catalog.field(fid) or {}
+        if (fid in state.fields or fid in state.skipped or fid in ("service", "site_type", "company_name", "idea", "purpose")
+                or f.get("type") not in ("choice", "languages") or not rules.field_applicable(fid, state)):
+            continue
+        keep[fid] = raw
+    if not keep:
+        return False
+    sub = Extraction(fields=keep)
+    changed = apply_extraction(state, "final", text, sub)  # slot «final»: slotun mətn qaydaları işləməsin, hamısı «əlavə» sayılır
+    ext.noted += sub.noted
+    return changed
+
+
+def _heuristic_pass(state: TZState, text: str) -> bool:
+    """Ilk uzun mesaj: LLM nəyi qaçırıbsa, mətndə AÇIQ yazılanları (dil, auditoriya, müddət, büdcə) qaydalarla tamamlayır. Təxmin yoxdur."""
+    try:
+        from .llm import HeuristicExtractor
+        nxt = rules.next_slot(state)
+        probe = Extraction()
+        HeuristicExtractor()._extra_fields(Ctx(state=state, text=text, slot=nxt, last_question=""), probe, text, "")
+        fields = {fid: v for fid, v in probe.fields.items()
+                  if fid in ("languages", "audience", "deadline", "budget_range") and fid not in state.skipped}
+        if "budget_range" not in fields and "budget_range" not in state.fields and rules.field_applicable("budget_range", state):
+            b = rules.budget_option(text)
+            if b:
+                fields["budget_range"] = b
+        fields = {k: v for k, v in fields.items() if k not in state.fields and rules.field_applicable(k, state)}
+        if not fields:
+            return False
+        sub = Extraction(fields=fields)
+        return apply_extraction(state, "final", text, sub)
+    except Exception:  # noqa: BLE001 - əlavə keçid söhbəti pozmasın
+        log.warning("heuristic_pass_failed")
+        return False
+
+
 def process_turn(state: TZState, text: str, extractor: Extractor) -> TurnResult:
     set_lang(state.language)
     state.turns += 1
@@ -429,6 +547,8 @@ def process_turn(state: TZState, text: str, extractor: Extractor) -> TurnResult:
         if lang and lang != state.language:
             rules.relocalize(state, lang)
             set_lang(lang)
+    if ext is None and slot != "final" and rules.is_greeting(text):  # «salam» cavab deyil: dəyər kimi yazılmır
+        return _reask(state, slot, t("greet_back"))
     if ext is None and slot != "final" and _is_question(text):
         expl = catalog.explain(text)
         if expl:  # «ERP nədir?»: izah + eyni sual (cavab kimi qeyd edilmir)
@@ -438,7 +558,12 @@ def process_turn(state: TZState, text: str, extractor: Extractor) -> TurnResult:
         ext = extractor.extract(Ctx(state=state, text=text, slot=slot, last_question=q_text))
     if ext.wants_default and slot != "final" and not (ext.fields or ext.page_ops or ext.custom_requests):
         return _handle_unknown(state, slot)
+    first_pass = slot == "field:service" and rules.service_of(state) is None
     changed = apply_extraction(state, slot, text, ext)
+    if first_pass and rules.service_of(state) and len(text.strip()) >= 50 and llm_mode() == "litellm":
+        changed |= _second_pass(state, text, extractor, ext)
+    if first_pass and rules.service_of(state) and len(text.strip()) >= 50:
+        changed |= _heuristic_pass(state, text)
     if changed and ext.page_ops and not ext.ack:
         ext.ack = t("ack_struct")
     if not changed:
@@ -451,7 +576,7 @@ def process_turn(state: TZState, text: str, extractor: Extractor) -> TurnResult:
             _mark_open(state, slot)  # 2 uğursuz cəhd: dəyər uydurulmur, açıq sual kimi qeyd olunur
             ext.ack = t("marked_open")
         else:
-            return _reask(state, slot, t("not_understood"))
+            return _reask(state, slot, _invalid_msg(slot, text) or t("not_understood"))
     return _finish(state, ext, changed)
 
 

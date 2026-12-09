@@ -97,3 +97,30 @@
   `textContent` (checked in a real browser with `<script>` / `<img onerror>` payloads; a test forbids `innerHTML` in `admin.js`).
 - Found while testing in the browser: the first version of the detail view threw because the DOM helper did not accept arrays.
 - 18 new tests (119 in total).
+
+## 10. Əlaqə məlumatı və bildiriş düzəlişləri
+- Müştərinin əlaqəsi indi iki ayrı sual: `client_name` (ad, soyad) və `client_phone` (telefon). Köhnə `client_contact` silindi.
+- Yoxlama: ad yalnız hərflərdən ibarət olmalıdır, telefon 7-15 rəqəm (hərfsiz). Yanlış tipdə cavabda bot nəyin səhv olduğunu deyir
+  (ad / telefon / e-poçt üçün ayrı mesaj) və eyni sualı təkrar verir. Eyni qayda xülasədəki redaktəyə də aiddir.
+- Ad, telefon, e-poçt (`contact_email`), əlaqə məlumatları (`contact_details`) və xəritə ünvanı (`map_location`) üçün
+  «Developer ilə dəqiqləşdirəcəm» seçimi yoxdur (`skippable: false`).
+- Bildiriş (Telegram/e-poçt): müştərinin adı və telefonu da göndərilir (əvvəl «Əlaqə: —» gəlirdi, çünki saytın əlaqə sahələri oxunurdu).
+- Təsdiq (`/confirm`) atomikdir: cüt klik və ya paralel sorğuda bildiriş yalnız bir dəfə göndərilir.
+- 9 yeni test (`tests/test_contact.py`), 185 test keçir.
+
+## 11. TZ müştərinin e-poçtuna da göndərilir
+- Yeni ixtiyari sual `client_email`: «Hazır TZ-ni (DOCX) e-poçtunuza da göndərək?» + düymə «E-poçtla göndərməyin». Format yoxlanılır.
+- Sual yalnız serverdə `SMTP_HOST` qurulubsa soruşulur (`needs_smtp: true`), əks halda boş vəd olmasın deyə atlanır.
+- Təsdiqdən sonra müştəriyə onun dilində (AZ/EN/RU) məktub + DOCX gedir, `Reply-To` agentliyin e-poçtudur. `NOTIFY_EMAIL` boş olsa da işləyir.
+- Agentliyin bildirişində müştərinin e-poçtu göstərilir.
+- Heuristik çıxarış başqa sualın cavabındakı e-poçtu təxminlə e-poçt sahəsinə yazmır (iki e-poçt sahəsi var).
+- 5 yeni test, cəmi 190 test keçir.
+
+## 12. Real söhbət testlərindən düzəlişlər
+- Struktur mərhələsində «qəşəngdi qalsın belə», «olar», «tamam» kimi yazılı təsdiq artıq «xüsusi tələb» sayılmır.
+- «Sonra göndərərəm» → səhifə «açıq» qalır (məzmun kimi yazılmır); «onlarıda» qalan səhifələrə şamil olur.
+- Yazılı «yoxdu» skrinşot/sayt kimi sahələrdə düymə ilə eyni işləyir.
+- Mətndə olmayan sahələr (məs. «ikiside eyni vaxtda» → «2 raund») artıq uydurulmur; ilk uzun mesajda ikinci çıxarış keçidi.
+- Saxta telefonlar (0000000000, +994 00 000 00 00) rədd edilir; salam cavab kimi saxlanmır; əlaqə məlumatında telefon məcburidir.
+- Cavab (ack) başqa dildə gəlsə atılır; tapılmayan səhifələr haqqında qeyd; yeni səhifə adları böyük hərflə.
+- Admin/defolt model siyahısından gemini-2.5-flash-lite çıxarıldı.

@@ -28,6 +28,8 @@ ANSWERS = ["Korporativ sayt",
            "Sosial şəbəkəm yoxdur",
            "Bakı, Nizami küç. 10",
            "info@atlas.az",
+           "Əli Məmmədov",
+           "+994 50 123 45 67",
            "2-3 ay ərzində",
            "Əliyev Ali, direktor",
            "2 raund",
@@ -49,7 +51,12 @@ def start(c):
 
 def finish_chat(c, sid):
     last = None
-    for a in ANSWERS:
+    answers = list(ANSWERS)
+    from app import config
+    if config.SMTP_HOST:  # server e-poçt göndərə bilirsə, «sənədi e-poçtla göndərək?» sualı da verilir
+        i = answers.index("+994 50 123 45 67") + 1
+        answers.insert(i, "E-poçtla göndərməyin")
+    for a in answers:
         last = c.post(f"/sessions/{sid}/messages", json={"text": a}).json()
     return last
 

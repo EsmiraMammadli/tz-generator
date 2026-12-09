@@ -15,7 +15,7 @@ from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from starlette.concurrency import run_in_threadpool
-from sqlalchemy import func, select, text
+from sqlalchemy import func, select, text, update
 from sqlalchemy.orm import Session
 
 import mimetypes
@@ -348,9 +348,23 @@ def confirm(sid: str, background: BackgroundTasks, d: Session = Depends(db.get_d
     tz = tz_builder.build_tz(state)
     if not tz["ready"]:
         raise err(409, "not_ready", missing=tz["missing"])
+    # Atomik "tutma": cüt klik / paralel sorğuda yalnız biri active→confirmed keçir, qalanı bildiriş göndərmir
+    claimed = d.execute(update(SessionRow).where(SessionRow.id == sid, SessionRow.status == "active")
+                        .values(status="confirmed")).rowcount
+    d.commit()
+    if not claimed:
+        last = d.scalars(select(TZVersionRow).where(TZVersionRow.session_id == sid)
+                         .order_by(TZVersionRow.version.desc())).first()
+        return {"status": "ready", "version": last.version if last else 1,
+                "summary": last.json_snapshot if last else tz}
     version = (d.scalar(select(func.max(TZVersionRow.version)).where(TZVersionRow.session_id == sid)) or 0) + 1
     path = config.FILES_DIR / sid / f"tz_v{version}.docx"
-    docgen.build_docx(tz, path, files.folder(sid))
+    try:
+        docgen.build_docx(tz, path, files.folder(sid))
+    except Exception:
+        d.execute(update(SessionRow).where(SessionRow.id == sid).values(status="active"))
+        d.commit()
+        raise
     d.add(TZVersionRow(session_id=sid, version=version, json_snapshot=tz, file_path=str(path)))
     row.status = "confirmed"
     save(d, row, state)

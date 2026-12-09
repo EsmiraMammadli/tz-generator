@@ -145,6 +145,32 @@ S: dict[str, dict[str, Any]] = {
         "en": "Your logo was received: {name}.",
         "ru": "Ваш логотип получен: {name}.",
     },
+    "greet_back": {"az": "Salam! Gəlin davam edək.", "en": "Hello! Let us continue.", "ru": "Здравствуйте! Продолжим."},
+    "contact_required": {
+        "az": "Bu məlumat məcburidir: komanda onsuz sizinlə əlaqə saxlaya bilməz. Zəhmət olmasa yazın.",
+        "en": "This is required: the team cannot contact you without it. Please write it.",
+        "ru": "Это обязательно: без этого команда не сможет с вами связаться. Пожалуйста, напишите.",
+    },
+    "note_page_missing": {
+        "az": "«{name}» strukturda tapılmadı, ona görə toxunmadım.",
+        "en": "\"{name}\" was not found in the structure, so I left it as is.",
+        "ru": "«{name}» не найдено в структуре, поэтому я ничего не менял.",
+    },
+    "invalid_person_name": {
+        "az": "Bu ad kimi görünmür. Ad yalnız hərflərdən ibarət olmalıdır (rəqəm, @ və ya nömrə olmadan). Adınızı və soyadınızı yenidən yazın.",
+        "en": "That does not look like a name. A name should contain letters only (no digits, @ or phone numbers). Please write your first and last name again.",
+        "ru": "Это не похоже на имя. Имя должно состоять только из букв (без цифр, @ и номеров). Напишите имя и фамилию ещё раз.",
+    },
+    "invalid_phone": {
+        "az": "Bu telefon nömrəsi kimi görünmür. Nömrə 7-15 rəqəmdən ibarət olmalıdır (hərf olmadan), məsələn: +994 50 123 45 67. Yenidən yazın.",
+        "en": "That does not look like a phone number. It should have 7-15 digits and no letters, for example: +994 50 123 45 67. Please write it again.",
+        "ru": "Это не похоже на номер телефона. Нужно 7-15 цифр без букв, например: +994 50 123 45 67. Напишите ещё раз.",
+    },
+    "invalid_email": {
+        "az": "Bu e-poçt ünvanı kimi görünmür. Format belə olmalıdır: ad@sirket.az. Yenidən yazın.",
+        "en": "That does not look like an e-mail address. The format should be name@company.com. Please write it again.",
+        "ru": "Это не похоже на адрес e-mail. Формат должен быть name@company.com. Напишите ещё раз.",
+    },
     "not_understood": {
         "az": "Cavabınızı tam başa düşə bilmədim. Zəhmət olmasa seçimlərdən birini seçin və ya başqa sözlərlə yazın.",
         "en": "I could not fully understand your answer. Please choose one of the options or rephrase it.",

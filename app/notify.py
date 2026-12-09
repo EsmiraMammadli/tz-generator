@@ -16,6 +16,7 @@ from pathlib import Path
 import httpx
 
 from . import config
+from .rules import EMAIL_RE
 
 log = logging.getLogger("tz.notify")
 
@@ -53,9 +54,14 @@ def build_text(tz: dict, sid: str) -> str:
     lines = [
         f"Yeni təsdiqlənmiş TZ: {_one_line(tz.get('project_name', ''), 200)}",
         f"Tarix: {tz.get('date', '')} · TZ dili: {str(tz.get('language', 'az')).upper()}",
-        f"Sayt növü: {_field(tz, 'site_type') or '—'}",
-        f"Əlaqə: {_field(tz, 'contact_email') or '—'}; {_field(tz, 'contact_details') or '—'}",
+        f"Xidmət: {tz.get('service_label') or '—'}" + (f" · {_field(tz, 'site_type')}" if _field(tz, 'site_type') else ""),
+        f"Müştəri: {_one_line(_field(tz, 'client_name') or '—')}",
+        f"Telefon: {_one_line(_field(tz, 'client_phone') or '—')}",
     ]
+    if client_email_of(tz):
+        lines.append(f"Müştərinin e-poçtu (sənəd ona da göndərildi): {client_email_of(tz)}")
+    if _field(tz, "contact_email"):
+        lines.append(f"Saytın müraciət e-poçtu: {_one_line(_field(tz, 'contact_email'))}")
     if b.get("cost_min") is not None:
         lines.append(f"Təxmini büdcə: {int(b['cost_min'])}–{int(b['cost_max'])} AZN, "
                      f"{b['weeks_range'][0]}–{b['weeks_range'][1]} həftə")
@@ -68,11 +74,14 @@ def build_text(tz: dict, sid: str) -> str:
     return "\n".join(lines)
 
 
-def send_email(subject: str, text: str, attachment: tuple[str, bytes] | None = None) -> None:
+def send_email(subject: str, text: str, attachment: tuple[str, bytes] | None = None,
+               to: str | None = None, reply_to: str | None = None) -> None:
     msg = EmailMessage()
     msg["Subject"] = _one_line(subject)
-    msg["From"] = config.SMTP_FROM or config.SMTP_USER or config.NOTIFY_EMAIL
-    msg["To"] = ", ".join(a.strip() for a in config.NOTIFY_EMAIL.split(",") if a.strip())
+    msg["From"] = config.SMTP_FROM or config.SMTP_USER or config.NOTIFY_EMAIL or config.AGENCY_EMAIL
+    msg["To"] = to or ", ".join(a.strip() for a in config.NOTIFY_EMAIL.split(",") if a.strip())
+    if reply_to:
+        msg["Reply-To"] = reply_to
     msg.set_content(text)
     if attachment:
         name, data = attachment
@@ -101,11 +110,41 @@ def send_telegram(text: str, attachment: tuple[str, bytes] | None = None) -> Non
         r.raise_for_status()
 
 
+CLIENT_MAIL = {
+    "az": ("Texniki tapşırığınız hazırdır", "Salam, {name}!\n\nTexniki tapşırığınız təsdiqləndi və bu məktubun əlavəsindədir (DOCX).\n"
+           "166 Tech komandası tezliklə sizinlə əlaqə saxlayacaq.\n\nSual olarsa, bu məktuba cavab yaza bilərsiniz.\n\n{agency}"),
+    "en": ("Your technical specification is ready", "Hello, {name}!\n\nYour technical specification has been confirmed and is attached (DOCX).\n"
+           "The 166 Tech team will contact you soon.\n\nIf you have questions, just reply to this e-mail.\n\n{agency}"),
+    "ru": ("Ваше техническое задание готово", "Здравствуйте, {name}!\n\nВаше техническое задание подтверждено и приложено к письму (DOCX).\n"
+           "Команда 166 Tech скоро свяжется с вами.\n\nЕсли есть вопросы, просто ответьте на это письмо.\n\n{agency}"),
+}
+
+
+def client_email_of(tz: dict) -> str:
+    """Müştərinin sənəd üçün yazdığı etibarlı e-poçt (düymə ilə «göndərməyin» seçilibsə və ya yanlışdırsa boş)."""
+    v = _field(tz, "client_email").strip()
+    return v if EMAIL_RE.match(v) and not re.search(r"[\x00-\x1f\x7f,;]", v) else ""
+
+
+def client_mail_enabled() -> bool:
+    return bool(config.SMTP_HOST)
+
+
+def send_client_copy(tz: dict, attachment: tuple[str, bytes] | None) -> None:
+    lang = tz.get("language") if tz.get("language") in CLIENT_MAIL else "az"
+    subject, body = CLIENT_MAIL[lang]
+    name = _one_line(_field(tz, "client_name"), 80) or ""
+    agency = "\n".join(x for x in (config.AGENCY_NAME, config.AGENCY_SITE, config.AGENCY_PHONE, config.AGENCY_EMAIL) if x)
+    send_email(f"{config.AGENCY_NAME}: {subject}", body.format(name=name, agency=agency).replace(", !", "!"), attachment,
+               to=client_email_of(tz), reply_to=config.AGENCY_EMAIL or None)
+
+
 def notify_confirmed(tz: dict, docx_path: Path | str | None, sid: str) -> dict:
     """Hər kanal ayrıca yoxlanılır: biri çökərsə digəri yenə göndərilir. Nəticə: off | ok | failed."""
     on = enabled()
-    out = {"email": "off", "telegram": "off"}
-    if not (on["email"] or on["telegram"]):
+    out = {"email": "off", "telegram": "off", "client": "off"}
+    to_client = bool(client_email_of(tz)) and client_mail_enabled()
+    if not (on["email"] or on["telegram"] or to_client):
         return out
     attachment = None
     try:
@@ -120,8 +159,9 @@ def notify_confirmed(tz: dict, docx_path: Path | str | None, sid: str) -> dict:
         text = f"Yeni təsdiqlənmiş TZ. Sessiya: {sid}"
     subject = f"Yeni TZ: {tz.get('project_name', '')}"
     for channel, send in (("email", lambda: send_email(subject, text, attachment)),
-                          ("telegram", lambda: send_telegram(text, attachment))):
-        if not on[channel]:
+                          ("telegram", lambda: send_telegram(text, attachment)),
+                          ("client", lambda: send_client_copy(tz, attachment))):
+        if not (to_client if channel == "client" else on[channel]):
             continue
         try:
             send()

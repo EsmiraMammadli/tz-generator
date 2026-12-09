@@ -56,6 +56,120 @@ def parse_hex_colors(text: str, limit: int = 6) -> list[str]:
 
 
 # ---------- sahə yoxlaması ----------
+_NAME_RE = re.compile(r"^[^\W\d_]+(?:[ .'’\-][^\W\d_]+)*\.?$", re.UNICODE)
+_PHONE_CHARS = re.compile(r"^\+?[\d\s().\-]+$")
+
+
+def valid_person_name(value: str) -> bool:
+    """Ad: yalnız hərflər (boşluq, defis, apostrof, nöqtə ola bilər), rəqəm və @ yoxdur, ən azı 2 hərf."""
+    v = value.strip()
+    letters = sum(ch.isalpha() for ch in v)
+    return 2 <= letters and len(v) <= 80 and bool(_NAME_RE.match(v))
+
+
+def normalize_phone(value: str) -> Optional[str]:
+    """Telefon: yalnız rəqəm, boşluq, + ( ) - . ; 7-15 rəqəm. Hərf varsa və ya rəqəmlər aşkar saxtadırsa (0000000000, 994 00 000 00 00) etibarsızdır."""
+    v = value.strip()
+    if not _PHONE_CHARS.match(v):
+        return None
+    digits = re.sub(r"\D", "", v)
+    if not 7 <= len(digits) <= 15 or len(set(digits)) < 4:
+        return None
+    return v
+
+
+# ---------- mətn niyyəti (səhv yazılsa da): salam, «sonra göndərərəm», «yoxdur», «developer ilə dəqiqləşdirəcəm» ----------
+_GREET_PREFIX = ("salam", "salm", "slm", "aleyk", "privet", "привет", "здравств", "zdravst", "hello", "hallo")
+_GREET_EXACT = {"hi", "hey", "sal", "hola"}
+
+
+def is_greeting(text: str) -> bool:
+    """Yalnız salamlaşma («salam», «salam salam salmaaa», «hi»): sualın cavabı sayılmır."""
+    toks = catalog.fold(text).split()
+    return bool(toks) and len(toks) <= 4 and all(t in _GREET_EXACT or t.startswith(_GREET_PREFIX) for t in toks)
+
+
+_LATER_WORDS = ("sonra", "sonradan", "later", "позже", "потом")
+_LATER_VERBS = ("gonder", "deyer", "bildir", "verece", "verem", "teqdim", "atac", "yazar", "deqiq", "hazirla",
+                "send", "tell", "provide", "later", "позже", "потом", "отправ", "скаж", "предостав")
+_ALL_WORDS = ("onlar", "hamis", "butun", "all", "them", "остальн", "все")
+
+
+def is_later(text: str) -> bool:
+    """«sonra göndərərəm», «later», «позже»: qısa cavab; məzmun deyil, «sonra təqdim olunacaq» deməkdir."""
+    f = catalog.fold(text)
+    if len(f) > 70 or "?" in text:
+        return False
+    return any(t.startswith(_LATER_WORDS) for t in f.split()) and any(v in f for v in _LATER_VERBS)
+
+
+def is_later_all(text: str) -> bool:
+    return any(t.startswith(_ALL_WORDS) for t in catalog.fold(text).split())
+
+
+def is_negative(text: str) -> bool:
+    """«yoxdu», «yoxdur», «none», «нет» və ya qısa «istəmirəm»: «bu yoxdur» cavabı (link/e-poçt olmayan qısa mətn)."""
+    f = catalog.fold(text)
+    if len(f) > 120 or re.search(r"https?:|www\.|@|\.(az|com|ru|org|net)\b", f):
+        return False
+    if any(p_ in f for p_ in ("lazim deyil", "lazimdi deyil", "не нужно", "не надо", "not needed", "no need")):
+        return True
+    return any(t.startswith(("yoxd", "нет")) or t in ("yox", "none", "no", "net", "hec", "istemirem") for t in f.split())
+
+
+def is_clarify_text(text: str) -> bool:
+    """«developer ilə dəqiqləşdirəcəm» (yazı səhvi ilə də)."""
+    f = catalog.fold(text)
+    return len(f) < 60 and ("developer" in f or "deqiqles" in f or "dekiqles" in f or "clarify" in f or "уточн" in f)
+
+
+def grounded(fid: str, value: str, text: str) -> bool:
+    """Uzun cavabdan «əlavə» sahə çıxarılanda: dəyər həqiqətən müştərinin sözlərindən gəlir? (LLM uydurmasına qarşı.)
+    Seçim sahələrində seçimin etiketi və ya açar sözü mətndə olmalıdır; dillərdə mətndə dil adı olmalıdır."""
+    f = catalog.field(fid) or {}
+    t = catalog.fold(text)
+    ftype = f.get("type")
+    if ftype == "languages":
+        return bool(parse_languages(text))
+    if ftype == "choice":
+        opt = catalog.option_by_label(fid, value)
+        if fid == "budget_range" and budget_option(text) == value:  # «büdcə 5000 AZN» → aralıq
+            return True
+        if opt and fid in ("audience", "deadline") and (match_option(fid, text) or {}).get("value", object()) == opt.get("value"):
+            return True  # qaydalar mətndən eyni seçimi tapır (məs. «şirkətlərə və fərdi müştərilərə» → Hər ikisi)
+        if opt:
+            if catalog.fold(opt["label"]) in t:
+                return True
+            kws = opt.get("kw", [])
+            return any(catalog.kw_strict(str(k), t) for k in kws) or any(catalog.fuzzy_kw(str(k), t) for k in kws)
+        toks = {x for x in re.findall(r"\w+", catalog.fold(value)) if len(x) >= 4}  # «digər» (allow_other) mətn
+        return bool(toks & set(re.findall(r"\w+", t))) if toks else True
+    return True
+
+
+def budget_option(text: str) -> Optional[str]:
+    """«büdcə 5000 AZN» → «3000-8000 AZN» seçiminin etiketi. Yalnız «büdcə» sözünün yanında AZN/manat və ya valyutasız rəqəm olanda."""
+    m = re.search(r"(?:büdc[əe]|budget|бюджет)\w*\W{0,12}?(\d[\d ]{2,7})\s*(azn|manat|₼|usd|eur|\$|€)?", text or "", re.IGNORECASE)
+    if not m or (m.group(2) or "").lower() in ("usd", "eur", "$", "€"):
+        return None
+    n = int(re.sub(r"\D", "", m.group(1)))
+    opts = (catalog.field("budget_range") or {}).get("options", [])
+    if len(opts) < 4 or n <= 0:
+        return None
+    pick = opts[0] if n <= 1000 else opts[1] if n <= 3000 else opts[2] if n <= 8000 else opts[3]
+    lab = pick["label"]
+    return lab if isinstance(lab, str) else None
+
+
+def phone_in(text: str) -> Optional[str]:
+    """Uzun mətndən telefon nömrəsini çıxarır (ad və nömrə bir mesajda yazılıbsa)."""
+    for m in re.finditer(r"\+?\d[\d\s().\-]{5,}\d", text or ""):
+        p = normalize_phone(m.group(0))
+        if p:
+            return p
+    return None
+
+
 def coerce_field(fid: str, value: Any) -> Optional[str]:
     """LLM/istifadəçi dəyərini sahənin tipinə görə yoxlayır. Etibarsızdırsa None."""
     f = catalog.field(fid)
@@ -70,8 +184,19 @@ def coerce_field(fid: str, value: Any) -> Optional[str]:
     if ftype == "file":  # fayl yalnız yükləmə endpoint-i ilə gəlir; mətndən yalnız sahənin öz «yoxdur» cavabı qəbul olunur
         return value if f.get("default") and value == f["default"] else None
     if ftype == "email":
+        if f.get("default") and value == f["default"]:  # «e-poçtla göndərməyin» düyməsi
+            return value
         return value if EMAIL_RE.match(value) else None
+    if ftype == "person_name":
+        return value if valid_person_name(value) else None
+    if ftype == "phone":
+        return normalize_phone(value)
     if ftype == "text":
+        check = f.get("validate")
+        if check == "has_phone" and not phone_in(value):
+            return None  # saytda göstəriləcək əlaqə məlumatında telefon olmalıdır
+        if check == "address" and (sum(ch.isalpha() for ch in value) < 4 or is_greeting(value)):
+            return None
         return value
     if ftype == "languages":
         codes = parse_languages(value)
@@ -124,6 +249,10 @@ def match_option(fid: str, text: str) -> Optional[dict]:
     hits = [o for o in f.get("options", []) if any(catalog.kw_in(k, t) for k in o.get("kw", []))]
     if not hits:  # yazı səhvi
         hits = [o for o in f.get("options", []) if any(catalog.fuzzy_kw(k, t) for k in o.get("kw", []))]
+    if len(hits) == 2 and fid == "audience":  # «şirkətlərə və fərdi müştərilərə» = Hər ikisi
+        both = [o for o in f.get("options", []) if o.get("value") == "both"]
+        if both and {h.get("value") for h in hits} == {"b2b", "b2c"}:
+            return both[0]
     return hits[0] if len(hits) == 1 else None
 
 
@@ -267,6 +396,8 @@ def field_applicable(fid: str, state: TZState) -> bool:
         return False
     if fid != "service" and not _service_ok(f, state):
         return False
+    if f.get("needs_smtp") and not config.SMTP_HOST:
+        return False  # server e-poçt göndərə bilmirsə «sənədi e-poçtla göndərək?» sualı verilmir (boş vəd olmasın)
     when = f.get("when")
     if not when:
         return True

@@ -593,7 +593,7 @@ function fieldEditor(i) {
   const long = !choices && (i.input === 'text');
   const input = long
     ? h('textarea', { class: 'edit-input', rows: '3', maxlength: '500', 'aria-label': i.label })
-    : h('input', { type: i.input === 'email' ? 'email' : 'text', class: 'edit-input', maxlength: '200', 'aria-label': i.label });
+    : h('input', { type: i.input === 'email' ? 'email' : (i.input === 'phone' ? 'tel' : 'text'), class: 'edit-input', maxlength: '200', 'aria-label': i.label });
   if (choices) {
     sel = h('select', { class: 'edit-input', 'aria-label': i.label },
       choices.map((o) => h('option', { value: o }, o)), h('option', { value: OTHER_CHOICE }, T('Digər (yazın)...')));

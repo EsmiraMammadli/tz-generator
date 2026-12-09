@@ -29,7 +29,7 @@ def _session(c, answers=None, confirm=False, name=None):
 
 def _confirmed_with_open(c):
     a = list(ANSWERS)
-    a[24] = "Developer ilə dəqiqləşdirəcəm"
+    a[26] = "Developer ilə dəqiqləşdirəcəm"
     return _session(c, a, confirm=True)
 
 

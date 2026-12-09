@@ -92,6 +92,8 @@ def test_corporate_happy_path_reaches_final():
     assert s.pending_slot == "field:map_location"
     say(s, "Bakı, Nizami küç. 10")
     say(s, "info@atlas.az")
+    say(s, "Əli Məmmədov")
+    say(s, "+994 50 123 45 67")
     say(s, "2-3 ay ərzində")
     say(s, "Əliyev Ali, direktor")
     say(s, "2 raund")
@@ -381,7 +383,7 @@ def test_social_and_map_questions_only_when_module_present():
 
 
 def test_competitors_approver_and_revision_rounds_are_optional_skippable():
-    for fid in ("competitors", "approver", "revision_rounds", "contact_details", "domain_hosting", "seo_analytics"):
+    for fid in ("competitors", "approver", "revision_rounds", "domain_hosting", "seo_analytics"):
         f = catalog.field(fid)
         assert f and not f.get("required") and rules.is_skippable(fid)
     r = rules.coerce_field("revision_rounds", "3")
@@ -394,7 +396,7 @@ def test_long_answer_fills_several_fields_and_skips_their_questions():
     s = new()
     fake = FakeLLM(Extraction(ack="Əla!", fields={"site_type": "Onlayn mağaza", "company_name": "Kafel.az",
                                                   "languages": "AZ + EN", "audience": "Şirkətlər (B2B)"}))
-    r = engine.process_turn(s, "Kafel satırıq, kataloq lazımdır, iki dildə, şirkətlərə", fake)
+    r = engine.process_turn(s, "Kafel satırıq, kataloq lazımdır, AZ və EN dillərində, şirkətlərə", fake)
     assert s.fields["languages"].value == "AZ + EN" and s.fields["audience"].value == "Şirkətlər (B2B)"
     assert all(s.fields[f].source == "user" for f in ("site_type", "company_name", "languages", "audience"))
     # bot artıq cavablanmış sualları təkrar soruşmur
@@ -437,7 +439,7 @@ def test_text_slot_not_filled_with_whole_sentence_when_llm_extracts_other_fields
     say(s, "Korporativ sayt")
     assert s.pending_slot == "field:company_name"
     fake = FakeLLM(Extraction(fields={"languages": "AZ + EN"}))
-    engine.process_turn(s, "iki dildə olsun, adı sonra deyərəm", fake)
+    engine.process_turn(s, "AZ və EN dillərində olsun, adı sonra deyərəm", fake)
     assert "company_name" not in s.fields and s.fields["languages"].value == "AZ + EN"
     assert s.pending_slot == "field:company_name"
 

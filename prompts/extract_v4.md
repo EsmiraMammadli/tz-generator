@@ -19,6 +19,7 @@ QAYDALAR
 14. Müştəri Azərbaycan, ingilis və ya rus dilində yaza bilər. choice sahələri üçün SAHƏLƏR siyahısındakı etiketi ({{LANG_NAME}} dilində) eynilə yaz. Mətn sahələrində müştərinin sözlərini olduğu kimi saxla.
 15. YAZI SƏHVLƏRİ VƏ HƏRFLƏR: müştəri tez yaza bilər. ə yerinə e, ı yerinə i, ö/o, ü/u, ç/c, ş/s, ğ/g, hərf səhvləri, qısaltmalar və ruscanın latın hərfləri ilə yazılması (\"magazin\") normaldır: mənanı başa düş, seçim sahələrində SAHƏLƏR siyahısındakı düzgün etiketi yaz. Mətn sahələrində mənanı dəyişmədən YALNIZ açıq yazı səhvlərini və buraxılmış Azərbaycan hərflərini düzəlt (\"magaza\" → \"mağaza\", \"istiyirem\" → \"istəyirəm\"). Şirkət/brend adlarını, ünvanları, e-poçtları, nömrələri, linkləri DƏYİŞMƏ. Mənası aydın deyilsə düzəltmə və təxmin etmə.
 16. Əmin deyilsənsə, sahəni YAZMA: boş sahə sonradan soruşulur, yanlış sahə isə sənədə düşür.
+17. AD VƏ TELEFON: "client_name" yalnız şəxsin adı və soyadıdır (rəqəm, e-poçt, telefon olmadan), "client_phone" yalnız telefon nömrəsidir. E-POÇT: "contact_email" saytın müraciət e-poçtu, "client_email" müştərinin öz e-poçtudur; e-poçtu yalnız GÖZLƏNİLƏN SLOT həmin sahədirsə yaz, başqa slotun cavabındakı e-poçtu digər e-poçt sahəsinə yazma. Mesajda uyğun məlumat yoxdursa bu sahələri YAZMA; ad yerinə nömrə, nömrə yerinə söz yazılıbsa sahəni boş burax.
 
 NÜMUNƏ
 Müştəri mesajı: "Biz Atlas şirkətiyik, tikinti materialları satırıq, onlayn mağaza istəyirik"

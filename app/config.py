@@ -57,7 +57,6 @@ PROVIDER_KEYS = {
 }
 DEFAULT_MODELS = ",".join([
     "gemini/gemini-3.5-flash-lite",
-    "gemini/gemini-2.5-flash-lite",
     "groq/llama-3.3-70b-versatile",
     "cerebras/llama-3.3-70b",
     "mistral/mistral-small-latest",

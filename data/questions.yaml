@@ -1,6 +1,6 @@
 # Sual bankı (müştəri dilində). Kodsuz redaktə olunur.
 # Mətnlər {az, en, ru} formasındadır (en/ru boş qalsa AZ göstərilir). Ədədi/neytral mətnlər (məs. 'AZ + EN') düz yazılır.
-# type: choice | text | email | languages
+# type: choice | text | email | person_name | phone | languages
 # options[].kw  — açar sözlər: LLM-siz sürətli uyğunlaşdırma üçün (üç dilin sözləri bir siyahıda)
 # when.module   — yalnız həmin modul strukturda varsa soruşulur
 # ask: false    — soruşulmur, şablon dəyəri ilə avtomatik doldurulur
@@ -12,7 +12,7 @@
 
 skip_chip: {az: 'Developer ilə dəqiqləşdirəcəm', en: 'I will clarify with the developer', ru: 'Уточню с разработчиком'}
 custom_default_chip: {az: 'Bilmirəm, developer qiymətləndirsin', en: 'I don''t know, let the developer estimate', ru: 'Не знаю, пусть оценит разработчик'}
-flow: [service, site_type, company_name, idea, purpose, audience, existing_site, existing_site_url, erp_industry, erp_processes, erp_users, erp_branches, app_platform, app_users, app_features, app_mvp, structure, page_content, erp_roles, erp_existing, erp_integrations, erp_migration, app_auth, app_admin, app_integrations, app_publish, email_domain, email_mailboxes, email_provider, email_migration, email_storage, email_security, email_dns, support_url, support_problems, support_stack, support_needs, support_frequency, support_new_features, support_hosting, pay_target, pay_provider, pay_currency, pay_type, pay_refunds, pay_notifications, pay_api, ux_product, ux_audience, ux_existing, ux_screens, ux_journeys, ux_prototype, seo_url, seo_niche, seo_locations, seo_keywords, seo_status, seo_scope, seo_tracking, brand_industry, brand_personality, brand_logo_style, brand_pref_colors, brand_platforms, brand_existing, languages, manage_mode, domain_hosting, domain_name, seo_analytics, design_style, brand_assets, brand_logo, brand_colors, reference_sites, reference_screenshots, competitors, contact_details, social_links, map_location, contact_email, payment_provider, account_details, cv_details, client_contact, deadline, approver, revision_rounds, materials, budget_range]
+flow: [service, site_type, company_name, idea, purpose, audience, existing_site, existing_site_url, erp_industry, erp_processes, erp_users, erp_branches, app_platform, app_users, app_features, app_mvp, structure, page_content, erp_roles, erp_existing, erp_integrations, erp_migration, app_auth, app_admin, app_integrations, app_publish, email_domain, email_mailboxes, email_provider, email_migration, email_storage, email_security, email_dns, support_url, support_problems, support_stack, support_needs, support_frequency, support_new_features, support_hosting, pay_target, pay_provider, pay_currency, pay_type, pay_refunds, pay_notifications, pay_api, ux_product, ux_audience, ux_existing, ux_screens, ux_journeys, ux_prototype, seo_url, seo_niche, seo_locations, seo_keywords, seo_status, seo_scope, seo_tracking, brand_industry, brand_personality, brand_logo_style, brand_pref_colors, brand_platforms, brand_existing, languages, manage_mode, domain_hosting, domain_name, seo_analytics, design_style, brand_assets, brand_logo, brand_colors, reference_sites, reference_screenshots, competitors, contact_details, social_links, map_location, contact_email, payment_provider, account_details, cv_details, client_name, client_phone, client_email, deadline, approver, revision_rounds, materials, budget_range]
 structure_question:
   chip_ok: {az: Struktur uyğundur, en: Structure looks good, ru: Структура подходит}
   text: {az: 'Siz **{site_type}** seçdiniz. Bu növ sayt üçün aşağıdakı strukturu təklif edirəm. Çıxarmaq, əlavə etmək və ya dəyişmək istədiyiniz nə var? Cavabı yazın və ya kartdakı düymələrdən istifadə edin. Hər şey uyğundursa, "Struktur uyğundur" yazın.', en: 'You chose **{site_type}**. I suggest the structure below for this kind of site. What would you like to remove, add or change? Write it in the chat or use the buttons on the card. If everything fits, write "Structure looks good".', ru: 'Вы выбрали **{site_type}**. Для такого сайта я предлагаю структуру ниже. Что вы хотите убрать, добавить или изменить? Напишите в чате или используйте кнопки на карточке. Если всё подходит, напишите «Структура подходит».'}
@@ -103,7 +103,7 @@ fields:
     options:
     - label: {az: Fiziki şəxslər (B2C), en: Individuals (B2C), ru: Физические лица (B2C)}
       value: b2c
-      kw: [fiziki, b2c, istehlakçı, adi insan, individual, individuals, consumer, customers, person, физич, частн, потребител]
+      kw: [fiziki, fərdi, ferdi, b2c, istehlakçı, adi insan, individual, individuals, consumer, customers, person, физич, частн, потребител]
     - label: {az: Şirkətlər (B2B), en: Companies (B2B), ru: Компании (B2B)}
       value: b2b
       kw: [şirkət, b2b, biznes, companies, business, компан, бизнес]
@@ -310,10 +310,14 @@ fields:
     default: {az: Qeyd olunmayıb, en: Not specified, ru: Не указано}
     default_chip_label: {az: Rəqib göstərmirəm, en: No competitors to share, ru: Конкурентов не указываю}
   contact_details:
+    allow_later: true
     section: 6
+    skippable: false
     label: {az: Saytda göstəriləcək əlaqə məlumatları, en: Contact details shown on the site, ru: Контактные данные на сайте}
     type: text
     required: false
+    validate: has_phone
+    invalid: {az: 'Əlaqə məlumatında ən azı telefon nömrəsi olmalıdır, məsələn: +994 12 345 67 89, Bakı, Nizami küç. 10, 09:00-18:00. Yenidən yazın.', en: 'The contact details must include at least a phone number, for example: +994 12 345 67 89, Baku, Nizami str. 10, 09:00-18:00. Please write it again.', ru: 'В контактных данных должен быть хотя бы номер телефона, например: +994 12 345 67 89, Баку, ул. Низами 10, 09:00-18:00. Напишите ещё раз.'}
     question: {az: 'Saytda göstəriləcək əlaqə məlumatlarını yazın: telefon, ünvan və iş saatları.', en: 'Write the contact details to show on the site: phone, address and working hours.', ru: 'Напишите контактные данные для сайта: телефон, адрес и часы работы.'}
     why: {az: 'Bu məlumatlar «Əlaqə» səhifəsinə və saytın alt hissəsinə yazılacaq.', en: 'This information goes on the Contact page and in the site footer.', ru: 'Эти данные попадут на страницу «Контакты» и в нижнюю часть сайта.'}
   social_links:
@@ -327,15 +331,20 @@ fields:
     default: {az: Yoxdur, en: None, ru: Нет}
     default_chip_label: {az: Sosial şəbəkəm yoxdur, en: I have no social media pages, ru: Соцсетей нет}
   map_location:
+    allow_later: true
     section: 6
+    skippable: false
     label: {az: Xəritədə göstəriləcək ünvan, en: Address shown on the map, ru: Адрес на карте}
     type: text
     required: false
     when: {module: map}
+    validate: address
+    invalid: {az: 'Bu ünvan kimi görünmür. Ünvanı (küçə, rayon, şəhər) yazın və ya Google Maps linkini göndərin.', en: 'That does not look like an address. Write the address (street, district, city) or send a Google Maps link.', ru: 'Это не похоже на адрес. Напишите адрес (улица, район, город) или отправьте ссылку на Google Maps.'}
     question: {az: 'Xəritədə hansı ünvan göstərilsin? Ünvanı yazın və ya Google Maps linkini göndərin.', en: 'Which address should the map show? Write the address or send a Google Maps link.', ru: 'Какой адрес показать на карте? Напишите адрес или отправьте ссылку на Google Maps.'}
     why: {az: 'Ünvan xəritədə düzgün nöqtəni göstərmək üçün lazımdır.', en: 'The address is needed to show the right point on the map.', ru: 'Адрес нужен, чтобы показать на карте правильную точку.'}
   contact_email:
     section: 6
+    skippable: false
     label: {az: Müraciətlərin gəldiyi e-poçt, en: E-mail for inquiries, ru: E-mail для обращений}
     type: email
     required: true
@@ -1260,12 +1269,33 @@ fields:
       value: refresh
       kw: [yenilə, var, refresh, 'yes', обновить, есть]
     allow_other: true
-  client_contact:
+  client_name:
     section: 6
     services: all
-    label: {az: Əlaqə məlumatı, en: Your contact details, ru: Ваши контактные данные}
-    type: text
-    required: false
-    question: {az: '166 Tech komandası sizinlə necə əlaqə saxlasın? Adınızı və telefon və ya e-poçtunuzu yazın.', en: 'How should the 166 Tech team contact you? Write your name and a phone number or e-mail.', ru: 'Как команде 166 Tech связаться с вами? Напишите имя и телефон или e-mail.'}
+    skippable: false
+    label: {az: Adınız, en: Your name, ru: Ваше имя}
+    type: person_name
+    required: true
+    question: {az: '166 Tech komandası sizinlə əlaqə saxlasın deyə adınızı və soyadınızı yazın.', en: 'So the 166 Tech team can contact you, please write your first and last name.', ru: 'Чтобы команда 166 Tech могла с вами связаться, напишите ваше имя и фамилию.'}
     why: {az: Təsdiqlədikdən sonra komandamız sizinlə əlaqə saxlayacaq., en: 'After you confirm, our team will get in touch with you.', ru: После подтверждения наша команда свяжется с вами.}
-
+  client_phone:
+    section: 6
+    services: all
+    skippable: false
+    label: {az: Telefon nömrəniz, en: Your phone number, ru: Ваш номер телефона}
+    type: phone
+    required: true
+    question: {az: 'Telefon nömrənizi yazın (məsələn, +994 50 123 45 67).', en: 'Write your phone number (for example, +994 50 123 45 67).', ru: 'Напишите ваш номер телефона (например, +994 50 123 45 67).'}
+    why: {az: Komanda sizinlə bu nömrə ilə əlaqə saxlayacaq., en: 'The team will contact you on this number.', ru: Команда свяжется с вами по этому номеру.}
+  client_email:
+    section: 6
+    services: all
+    skippable: false
+    needs_smtp: true
+    label: {az: Sənədin göndəriləcəyi e-poçt, en: E-mail to send the document to, ru: E-mail для отправки документа}
+    type: email
+    required: false
+    question: {az: 'Hazır texniki tapşırığı (DOCX) e-poçtunuza da göndərək? E-poçt ünvanınızı yazın. İstəmirsinizsə, aşağıdakı düyməni seçin.', en: 'Shall we also e-mail you the finished specification (DOCX)? Write your e-mail address, or choose the button below if you prefer not to.', ru: 'Отправить готовое техническое задание (DOCX) и на вашу почту? Напишите e-mail или выберите кнопку ниже, если не нужно.'}
+    why: {az: 'Sənəd təsdiqdən sonra bu ünvana göndəriləcək ki, həmişə əlinizdə olsun.', en: 'After you confirm, the document will be sent to this address so you always have it.', ru: 'После подтверждения документ придёт на этот адрес, чтобы он всегда был у вас.'}
+    default: {az: Göndərilməsin, en: Do not send, ru: Не отправлять}
+    default_chip_label: {az: E-poçtla göndərməyin, en: Do not e-mail me, ru: Не отправлять на почту}
