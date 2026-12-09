@@ -117,6 +117,15 @@ def progress(state: TZState) -> int:
 
 def build_tz(state: TZState) -> dict:
     i18n.set_lang(state.language)
+    if state.language == "az":
+        from .az_text import correct
+        state = state.model_copy(deep=True)
+        for key, field in state.fields.items():
+            if key not in {"company_name", "contact_name", "approver", "domain_name"} and (catalog.field(key) or {}).get("type") == "text" and isinstance(field.value, str):
+                field.value = correct(field.value)
+        for page in state.structure.pages:
+            if page.content:
+                page.content = correct(page.content)
     svc = rules.service_of(state)
     SECTIONS = sections_titles(svc)
     # xidmət hələ məlum deyilsə heç bir tövsiyə göstərilmir (boş layihədə «PHP (Laravel)...» çıxmasın)

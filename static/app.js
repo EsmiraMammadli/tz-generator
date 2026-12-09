@@ -146,11 +146,13 @@ function handleApiError(err, retry) {
     return showError(T('Çox tez-tez mesaj göndərdiniz. {s} saniyə gözləyib yenidən cəhd edin.', { s }), retry);
   }
   if (kind === 'session') return showError(T('Sessiyanın vaxtı keçib və ya silinib. Yeni söhbətə başlaya bilərsiniz.'), resetLocal, T('Yeni başla'));
-  if (kind === 'validation') return showError(T('Mesaj çox uzundur və ya boşdur (maksimum 2000 simvol).'));
+  if (kind === 'validation') return showError(T('Mesaj çox uzundur və ya boşdur (maksimum 4000 simvol).'));
   if (kind === 'pdf') return showError(T('PDF hazırda yaradıla bilmir. DOCX formatını yükləyə bilərsiniz.'));
   if (kind === 'not_ready') {
     return showError(T('TZ hələ tam deyil: {list}', { list: (err.detail.missing || []).join(', ') }), () => navigateTo('chat'), T('Söhbətə qayıt'));
   }
+  if (err.status === 409 && err.detail.code === 'session_confirmed') return showError(T("Layihə artıq təsdiqlənib."), () => location.reload());
+  if (err.status >= 500) return showError(T("Server sorğunu tamamlaya bilmədi.") + " (HTTP " + err.status + ")" + (err.detail?.ref ? " · " + err.detail.ref : ""), retry);
   return showError(T('Gözlənilməz xəta baş verdi. Yenidən cəhd edin.'), retry);
 }
 
@@ -199,7 +201,7 @@ function appendAiMessage({ reply, chips = [], show_tree = false, widget = null, 
   }
   n.querySelector('.msg-time').textContent = time || nowTime();
   const box = n.querySelector('.chips-container');
-  chips.forEach((c) => box.appendChild(h('button', { class: 'chip-btn', type: 'button', onclick: () => onChip(c) }, c)));
+  chips.filter(c => !["Developer ilə dəqiqləşdirəcəm", "I will clarify with the developer", "Уточню с разработчиком"].includes(c)).forEach((c) => box.appendChild(h('button', { class: 'chip-btn', type: 'button', onclick: () => onChip(c) }, c)));
   if (show_tree) {
     el.chatMessages.querySelectorAll('.page-tree-card').forEach((t) => t.remove());
     bubble.appendChild(buildTreeCard());
@@ -278,7 +280,11 @@ async function sendText(text, existingBubble = null) {
   bubble.classList.remove('msg-failed');
   setBusy(true);
   try {
-    applyTurn(await api.sendMessage(State.sessionId, text));
+    const result = await api.sendMessage(State.sessionId, text);
+    try { applyTurn(result); } catch (e) {
+      console.error("render_turn", e.name);
+      showError(T("Mesaj saxlanıldı. Söhbəti yeniləyin."), () => location.reload());
+    }
   } catch (err) {
     bubble.classList.add('msg-failed');
     handleApiError(err, () => sendText(text, bubble));
@@ -614,9 +620,7 @@ function fieldEditor(i) {
     if (e.key === 'Escape') { e.stopPropagation(); cancelEdit(); }
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); save(); }
   });
-  const later = i.skippable === false ? null : h('button', { type: 'button', class: 'btn btn-secondary btn-sm',
-    onclick: () => saveAnswers({ open: [i.field_id] }) }, T('Developer ilə dəqiqləşdirəcəm'));
-  const box = h('div', { class: 'inline-editor' }, h('strong', {}, i.label), sel, input, editorActions(save, later));
+  const box = h('div', { class: 'inline-editor' }, h('strong', {}, i.label), sel, input, editorActions(save));
   setTimeout(() => (sel || input).focus(), 0);
   return box;
 }

@@ -75,12 +75,20 @@ def _session_owner(sid: str) -> str:
 
 @app.middleware("http")
 async def security_headers(request: Request, call_next):
-    m = _SID_PATH.match(request.url.path)
-    owner = await run_in_threadpool(_session_owner, m.group(1)) if m else ""
-    if owner and not hmac.compare_digest(owner, owner_hash(request.cookies.get(OWNER_COOKIE, ""))):
-        resp = JSONResponse({"detail": {"code": "session_not_found"}}, status_code=404)
-    else:
-        resp = await call_next(request)
+    try:
+        m = _SID_PATH.match(request.url.path)
+        owner = await run_in_threadpool(_session_owner, m.group(1)) if m else ""
+        if owner and not hmac.compare_digest(owner, owner_hash(request.cookies.get(OWNER_COOKIE, ""))):
+            resp = JSONResponse({"detail": {"code": "session_not_found"}}, status_code=404)
+        else:
+            resp = await call_next(request)
+    except Exception as exc:
+        import traceback
+        ref = secrets.token_hex(6)
+        frames = traceback.extract_tb(exc.__traceback__)
+        location = " ".join(f"{Path(f.filename).name}:{f.lineno}" for f in frames[-12:])
+        log.error("request_failed ref=%s type=%s trace=%s", ref, type(exc).__name__, location)
+        resp = JSONResponse({"detail": {"code": "internal_error", "ref": ref}}, status_code=500)
     resp.headers.setdefault("Content-Security-Policy", CSP)
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
     resp.headers.setdefault("Referrer-Policy", "no-referrer")

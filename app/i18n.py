@@ -123,12 +123,9 @@ S: dict[str, dict[str, Any]] = {
         "ru": "Я отметил это как «открытый вопрос»: ничего не придумывал, разработчик уточнит это с вами.",
     },
     "dont_guess": {
-        "az": "Problem deyil, amma mən bunu təxmin etmirəm. Varianta baxın və uyğun olanı seçin ya da öz sözlərinizlə yazın. "
-              "Hələ bilmirsinizsə, «{skip}» seçin.",
-        "en": "No problem, but I do not guess this. Have a look at the options and pick one or write it in your own words. "
-              "If you do not know yet, choose «{skip}».",
-        "ru": "Ничего страшного, но я не буду это придумывать. Посмотрите варианты и выберите подходящий или напишите своими словами. "
-              "Если пока не знаете, выберите «{skip}».",
+        "az": "Cavabı təxmin etmirəm. Qısa cavab yazın. Hələ bilmirsinizsə, «{skip}» yazın.",
+        "en": "Give a short answer or type «{skip}» if unsure.",
+        "ru": "Ответьте кратко или напишите «{skip}», если пока не знаете.",
     },
     "dont_guess_required": {
         "az": "Bu məlumat olmadan TZ yaza bilmərik, mən də təxmin etmirəm. Qısaca da olsa yazın.",
@@ -204,12 +201,9 @@ S: dict[str, dict[str, Any]] = {
               "Любую страницу, по которой пока не уверены, можно отметить как «открытый вопрос».\n\n",
     },
     "dont_guess_page": {
-        "az": "Problem deyil, amma mən səhifənin məzmununu təxmin etmirəm. Qısaca da olsa yazın (məsələn: mətn, şəkil, siyahı) "
-              "ya da «{skip}» seçin.",
-        "en": "No problem, but I do not guess the page content. Write it briefly (for example: text, photos, a list) "
-              "or choose «{skip}».",
-        "ru": "Ничего страшного, но я не буду придумывать контент страницы. Напишите хотя бы коротко (например: текст, фото, список) "
-              "или выберите «{skip}».",
+        "az": "Cavabı təxmin etmirəm. Qısa cavab yazın. Hələ bilmirsinizsə, «{skip}» yazın.",
+        "en": "Give a short answer or type «{skip}» if unsure.",
+        "ru": "Ответьте кратко или напишите «{skip}», если пока не знаете.",
     },
     # ---------- rules ----------
     "custom_item_desc": {

@@ -28,6 +28,9 @@ page_content_question:
   why: {az: 'Məzmun hazır olmayanda sayt gecikir; kimin nəyi hazırlayacağını əvvəlcədən bilmək qrafiki dəqiqləşdirir.', en: 'Sites are delayed when content is not ready; knowing who prepares what makes the schedule realistic.', ru: 'Сайты задерживаются, когда контент не готов; знание о том, кто что готовит, делает график реалистичным.'}
   by_service:
     erp_crm:
+      intro: {az: "Struktur təsdiqləndi. İndi hər modulun funksiyalarını müəyyənləşdirək. ", en: "Structure confirmed. Let’s define each module. ", ru: "Структура подтверждена. Опишем каждый модуль. "}
+      why: {az: "Hər modulun funksiyalarını bilmək iş həcmini müəyyənləşdirməyə kömək edir.", en: "Module functions define the scope of work.", ru: "Функции модулей определяют объём работ."}
+      all_later_chip: {az: "Qalan modulların təsvirini sonra göndərəcəyəm", en: "I will describe the remaining modules later", ru: "Опишу остальные модули позже"}
       text: {az: 'Modul: **{name}**. Bu modul nəyi etməlidir? Məsələn: hansı proseslər, sənədlər, hesabatlar, kim istifadə edəcək.', en: 'Module: **{name}**. What should this module do? For example: which processes, documents, reports and who will use it.', ru: 'Модуль: **{name}**. Что должен делать этот модуль? Например: какие процессы, документы, отчёты и кто будет им пользоваться.'}
     mobile:
       text: {az: 'Ekran: **{name}**. Bu ekranda nə olmalıdır? Məsələn: hansı məlumatlar, düymələr, hərəkətlər və kim istifadə edəcək.', en: 'Screen: **{name}**. What should be on this screen? For example: which data, buttons, actions and who will use it.', ru: 'Экран: **{name}**. Что должно быть на этом экране? Например: какие данные, кнопки, действия и кто будет им пользоваться.'}
@@ -555,7 +558,7 @@ fields:
     type: choice
     required: true
     question: {az: 'Sistemdən təxminən neçə işçi istifadə edəcək?', en: 'Roughly how many employees will use the system?', ru: 'Сколько сотрудников примерно будут пользоваться системой?'}
-    why: {az: İstifadəçi sayı layihənin həcmini və lisenziya/server tələblərini təsir edir., en: The number of users affects the scope of the project and the server requirements., ru: Число пользователей влияет на объём проекта и требования к серверу.}
+    why: {az: "İstifadəçi sayı layihənin həcminə, lisenziya və server tələblərinə təsir edir.", en: The number of users affects the scope of the project and the server requirements., ru: Число пользователей влияет на объём проекта и требования к серверу.}
     options:
     - label: {az: 1-10 nəfər, en: 1-10 people, ru: 1-10 человек}
       value: s

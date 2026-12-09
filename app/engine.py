@@ -47,8 +47,8 @@ def question_for(slot: str, state: TZState) -> tuple[str, list[str], bool]:
         pc = catalog.service_cfg("page_content_question", rules.service_of(state))
         intro = ""
         if not state.page_intro_shown:
-            intro, state.page_intro_shown = t("page_content_intro"), True
-        chips = [cfg["skip_chip"]]
+            intro, state.page_intro_shown = (pc.get("intro") or t("page_content_intro")), True
+        chips = []
         if sum(1 for p in state.structure.pages if p.content_status == "pending") > 1:
             chips.append(pc["all_later_chip"])  # qalan bütün səhifələr üçün bir kliklə
         return intro + pc["text"].format(name=page.name), chips, False
@@ -69,8 +69,6 @@ def question_for(slot: str, state: TZState) -> tuple[str, list[str], bool]:
         chips.append(f["skip_chip_label"])
     elif f.get("default_chip_label"):  # məs. "Nümunə yoxdur": faktiki cavabdır
         chips.append(f["default_chip_label"])
-    elif f.get("ask", True) and rules.is_skippable(fid):
-        chips.append(cfg["skip_chip"])  # təxmin yox: "developer ilə dəqiqləşdirəcəm"
     return f["question"], chips, False
 
 
@@ -80,7 +78,7 @@ def why_for(slot: str, state: TZState) -> str:
     if slot == "structure":
         return catalog.service_cfg("structure_question", rules.service_of(state)).get("why", "")
     if slot.startswith("page:"):
-        return cfg["page_content_question"].get("why", "")
+        return catalog.service_cfg("page_content_question", rules.service_of(state)).get("why", "")
     if slot.startswith("custom:"):
         return cfg.get("custom_why", "")
     if slot.startswith("field:"):
@@ -365,6 +363,8 @@ def _deterministic(state: TZState, slot: str, text: str) -> Extraction | None:
     """Chips və dəqiq uyğunluqlar LLM çağırışı olmadan (kvota qənaəti + uydurmasız)."""
     cfg = catalog.questions_cfg()
     txt = text.strip()
+    if txt.casefold() in ("sonra", "later", "позже") and slot.startswith(("field:", "page:")):
+        return Extraction(skip=True)
     if _is_skip_text(txt, cfg["skip_chip"]) and slot.startswith("field:"):
         return Extraction(skip=True)
     if txt == cfg["custom_default_chip"]:
@@ -372,7 +372,7 @@ def _deterministic(state: TZState, slot: str, text: str) -> Extraction | None:
     if slot.startswith("page:"):
         if _is_skip_text(txt, cfg["skip_chip"]):
             return Extraction(skip=True)
-        if txt == cfg["page_content_question"]["all_later_chip"]:
+        if txt in (cfg["page_content_question"]["all_later_chip"], catalog.service_cfg("page_content_question", rules.service_of(state))["all_later_chip"]):
             return Extraction(skip_rest=True)
         if rules.is_later(txt):  # «sonra göndərərəm»: məzmun deyil, «sonra» deməkdir
             return Extraction(skip=True, skip_rest=rules.is_later_all(txt))
@@ -442,14 +442,14 @@ def _handle_unknown(state: TZState, slot: str) -> TurnResult:
         if n >= 2:
             _mark_open(state, slot)
             return _finish(state, Extraction(ack=t("marked_open")), True)
-        return _reask(state, slot, t("dont_guess_page", skip=catalog.questions_cfg()["skip_chip"]))
+        return _reask(state, slot, t("dont_guess_page", skip={"az":"Sonra", "ru":"Позже", "en":"Later"}[state.language]))
     if slot.startswith("field:"):
         fid = slot.split(":", 1)[1]
         if rules.is_skippable(fid):
             if n >= 2:
                 _mark_open(state, slot)
                 return _finish(state, Extraction(ack=t("marked_open")), True)
-            return _reask(state, slot, t("dont_guess", skip=catalog.questions_cfg()["skip_chip"]))
+            return _reask(state, slot, t("dont_guess", skip={"az":"Sonra", "ru":"Позже", "en":"Later"}[state.language]))
         return _reask(state, slot, t("dont_guess_required"))
     return _reask(state, slot, t("dont_guess_structure"))
 

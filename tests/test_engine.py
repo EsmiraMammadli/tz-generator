@@ -290,7 +290,7 @@ def test_page_content_one_question_per_page_with_open_and_all_later():
     assert s.structure.pages[0].content_status == "open" and s.structure.pages[0].content == ""
     r = say(s, "Komanda şəkilləri və CV-lər")
     assert s.structure.pages[1].content_status == "answered" and "Komanda" in s.structure.pages[1].content
-    assert LATER in r.chips and SKIP in r.chips
+    assert LATER in r.chips and SKIP not in r.chips
     say(s, LATER)
     assert [p.content_status for p in s.structure.pages] == ["open", "answered", "open", "open"]
     assert s.pending_slot == "field:languages"
