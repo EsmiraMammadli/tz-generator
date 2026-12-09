@@ -64,6 +64,9 @@ const api = {
   },
 };
 
+let maxMessageChars = 4000;
+const messageLengthError = () => T('Mesaj boşdur və ya {n} simvoldan uzundur.', { n: maxMessageChars });
+
 /* ---------- 2. Sessiya ID-si (localStorage, try/catch ilə) ---------- */
 const SESSION_KEY = 'ai_tz_session_id';
 const PROJECTS_KEY = 'tz166_projects';
@@ -146,7 +149,7 @@ function handleApiError(err, retry) {
     return showError(T('Çox tez-tez mesaj göndərdiniz. {s} saniyə gözləyib yenidən cəhd edin.', { s }), retry);
   }
   if (kind === 'session') return showError(T('Sessiyanın vaxtı keçib və ya silinib. Yeni söhbətə başlaya bilərsiniz.'), resetLocal, T('Yeni başla'));
-  if (kind === 'validation') return showError(T('Mesaj çox uzundur və ya boşdur (maksimum 4000 simvol).'));
+  if (kind === 'validation') return showError(messageLengthError());
   if (kind === 'pdf') return showError(T('PDF hazırda yaradıla bilmir. DOCX formatını yükləyə bilərsiniz.'));
   if (kind === 'not_ready') {
     return showError(T('TZ hələ tam deyil: {list}', { list: (err.detail.missing || []).join(', ') }), () => navigateTo('chat'), T('Söhbətə qayıt'));
@@ -191,7 +194,7 @@ function appendUserMessage(text, time) {
 function appendAiMessage({ reply, chips = [], show_tree = false, widget = null, why = '', time }, { live = true } = {}) {
   if (live) {  // köhnə chips və səhifə ağacı kartlarını təmizlə: yalnız ən sonuncu aktivdir
     el.chatMessages.querySelectorAll('.chips-container').forEach((c) => c.replaceChildren());
-    el.chatMessages.querySelectorAll('.why-line').forEach((w) => w.remove());  // «niyə soruşuruq» yalnız aktiv sualda qalır
+    el.chatMessages.querySelectorAll('.why-line, .tree-free').forEach((node) => node.remove());
   }
   const n = $('tmpl-ai-message').content.cloneNode(true);
   const bubble = n.querySelector('.msg-bubble');
@@ -275,6 +278,7 @@ function setBusy(b) {
 async function sendText(text, existingBubble = null) {
   text = text.trim();
   if (!text || State.busy) return;
+  if ([...text].length > maxMessageChars) return showError(messageLengthError());
   hideError();
   const bubble = existingBubble || appendUserMessage(text);
   bubble.classList.remove('msg-failed');
@@ -296,6 +300,7 @@ async function sendText(text, existingBubble = null) {
 function sendFromInput() {
   const text = el.chatInput.value.trim();
   if (!text || State.busy) return;
+  if ([...text].length > maxMessageChars) return showError(messageLengthError());
   el.chatInput.value = '';
   el.chatInput.style.height = 'auto';
   updateCounter();
@@ -303,9 +308,9 @@ function sendFromInput() {
 }
 
 function updateCounter() {
-  const n = el.chatInput.value.length;
-  el.charCounter.textContent = `${n} / 2000`;
-  el.charCounter.classList.toggle('warning', n > 1800);
+  const n = [...el.chatInput.value].length;
+  el.charCounter.textContent = `${n} / ${maxMessageChars}`;
+  el.charCounter.classList.toggle('warning', n > maxMessageChars * 0.9);
 }
 
 /* ---------- 7. Səhifə ağacı kartı (prompt() yoxdur: redaktə kartın içindədir) ---------- */
@@ -343,12 +348,15 @@ function buildTreeCard() {
   add.after(addForm);
 
   // sərbəst mətn: "bunu əlavə et / dəyiş" (adi mesaj kimi göndərilir)
-  const freeIn = h('input', { type: 'text', class: 'tree-input', maxlength: '2000', 'aria-label': T('Nə əlavə etmək və ya dəyişmək istəyirsiniz? Özünüz yazın...'), placeholder: T('Nə əlavə etmək və ya dəyişmək istəyirsiniz? Özünüz yazın...') });
+  const freeIn = h('input', { type: 'text', class: 'tree-input', 'aria-label': T('Nə əlavə etmək və ya dəyişmək istəyirsiniz? Özünüz yazın...'), placeholder: T('Nə əlavə etmək və ya dəyişmək istəyirsiniz? Özünüz yazın...') });
   const free = h('form', { class: 'tree-free' }, freeIn, h('button', { type: 'submit', class: 'btn btn-primary btn-sm' }, T('Göndər')));
   free.addEventListener('submit', (e) => {
     e.preventDefault();
     const v = freeIn.value.trim();
-    if (v) { freeIn.value = ''; sendText(v); }
+    if (!v) return;
+    if ([...v].length > maxMessageChars) return showError(messageLengthError());
+    freeIn.value = '';
+    sendText(v);
   });
   root.appendChild(free);
   return card;
@@ -356,7 +364,7 @@ function buildTreeCard() {
 
 /** Səhifənin məzmunu (müştərinin dediyi) və ya «dəqiqləşdirilməyib» qeydi. */
 function pageContentLine(p) {
-  if (p.content) return h('span', { class: 'tree-modules' }, T('Məzmun: {text}', { text: p.content }));
+  if (p.content) return h('span', { class: 'tree-modules page-content-text' }, T('Məzmun: {text}', { text: p.content }));
   if (p.content_status === 'open') return h('span', { class: 'tree-modules' }, T('Məzmun: dəqiqləşdirilməyib'));
   return null;
 }
@@ -636,12 +644,16 @@ const longRow = (i) => editableView(i, h('li', {}, i.req ? String(i.value) : `${
 
 function summaryPageContent(p) {
   if (editingKey === 'p:' + p.id) {
-    const ta = h('textarea', { class: 'edit-input', rows: '3', maxlength: '800', 'aria-label': T('Səhifənin məzmunu') });
+    const ta = h('textarea', { class: 'edit-input', rows: '5', 'aria-label': T('Səhifənin məzmunu') });
     ta.value = p.content || '';
     ta.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); cancelEdit(); } });
     setTimeout(() => ta.focus(), 0);
     return h('div', { class: 'inline-editor' }, h('strong', {}, `${p.name}: ${T('Səhifənin məzmunu')}`), ta,
-      editorActions(() => saveAnswers({ page_content: { [p.id]: ta.value.trim() } })));
+      editorActions(() => {
+        const content = ta.value.trim();
+        if ([...content].length > maxMessageChars) return showError(messageLengthError());
+        saveAnswers({ page_content: { [p.id]: content } });
+      }));
   }
   const line = pageContentLine(p);
   return h('span', { class: 'page-content-row' }, line || h('span', { class: 'tree-modules' }, T('Məzmun: dəqiqləşdirilməyib')), editBtn('p:' + p.id));
@@ -671,12 +683,15 @@ function renderSummary(tz) {
     const long = [5, 6, 7].includes(s.number);
     let body;
     if (s.number === 3 && ['website', 'erp_crm', 'mobile'].includes(tz.service)) {
-      body = h('ul', { class: 'tree-list' }, tz.page_tree.map((p) => h('li', { class: 'tree-item' },
+      const contents = tz.page_tree.map((p) => h('li', { class: 'tree-item' },
         h('div', { class: 'tree-item-text' },
           h('span', { class: 'tree-item-title' }, icon('fa-regular fa-file-lines'), p.name,
             p.kind === 'custom' ? h('span', { class: 'tree-badge' }, T('əl ilə qiymətləndirilməlidir')) : null),
           h('span', { class: 'tree-modules' }, [p.purpose, p.modules.map((m) => m.title).join(', ')].filter(Boolean).join(' · ')),
-          summaryPageContent(p)))));
+          summaryPageContent(p))));
+      const siteFeatures = s.items.filter((item) => !item.page_id).map(longRow);
+      body = h('div', {}, h('ul', { class: 'tree-list' }, contents),
+        siteFeatures.length ? h('ul', { class: 'plain' }, siteFeatures) : null);
     } else if (long) {
       body = h('ul', { class: 'plain' }, s.items.map(longRow));
     } else {
@@ -1001,6 +1016,10 @@ window.addEventListener('DOMContentLoaded', async () => {
   window.addEventListener('online', hideError);
   try {   // AI açarı yoxdursa dürüst xəbərdarlıq: real AI aktiv deyil
     const cfg = await api.getConfig();
+    if (Number.isInteger(cfg.max_message_chars) && cfg.max_message_chars > 0) {
+      maxMessageChars = cfg.max_message_chars;
+      updateCounter();
+    }
     if (el.aiWarn && !cfg.ai_ready) el.aiWarn.classList.remove('hidden');
   } catch (e) { /* konfiqurasiya əlçatmazdırsa xəbərdarlıq göstərilmir */ }
 });

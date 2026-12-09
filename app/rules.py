@@ -616,12 +616,15 @@ def field_filled(state: TZState, fid: str) -> bool:
     return fid in state.fields or fid in state.skipped
 
 
+def custom_complete(item: CustomItem) -> bool:
+    return "details" in item.answers or all(key in item.answers for key in catalog.questions_cfg()["custom_questions"])
+
+
 def next_slot(state: TZState) -> str:
     """Növbəti sual: əvvəl custom tələblər, sonra axındakı ilk boş sahə/struktur."""
-    for c in state.custom_items:
-        for qid in catalog.questions_cfg()["custom_questions"]:
-            if qid not in c.answers:
-                return f"custom:{c.id}:{qid}"
+    for item in state.custom_items:
+        if not custom_complete(item):
+            return f"custom:{item.id}:details"
     for fid in catalog.flow():
         if fid == "structure":
             if uses_structure(state) and not state.structure_confirmed:
@@ -659,8 +662,7 @@ def missing_required(state: TZState) -> list[str]:
             miss.append(f["label"])
     if uses_structure(state) and not state.structure_confirmed:
         miss.append(i18n.t("miss_structure"))
-    qs = catalog.questions_cfg()["custom_questions"]
     for c in state.custom_items:
-        if any(q not in c.answers for q in qs):
+        if not custom_complete(c):
             miss.append(i18n.t("miss_clar", title=c.title))
     return miss

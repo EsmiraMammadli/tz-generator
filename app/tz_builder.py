@@ -108,8 +108,7 @@ def progress(state: TZState) -> int:
     pages = state.structure.pages
     structured = rules.uses_structure(state)
     total = len(req) + (1 if structured else 0) + sum(1 for c in state.custom_items) + len(pages)
-    cust_done = sum(1 for c in state.custom_items
-                    if all(q in c.answers for q in catalog.questions_cfg()["custom_questions"]))
+    cust_done = sum(1 for c in state.custom_items if rules.custom_complete(c))
     done += (1 if (structured and state.structure_confirmed) else 0) + cust_done
     done += sum(1 for p in pages if p.content_status != "pending")
     return int(round(100 * done / total)) if total else 0
@@ -199,7 +198,11 @@ def build_tz(state: TZState) -> dict:
     def _clar(c):
         d = c.description.strip()
         head = c.title if not d or catalog.fold(d) == catalog.fold(c.title) else f"{c.title}: {d}"
-        return f"{head}. {i18n.t('clar_tail')}"
+        details = list(dict.fromkeys(
+            value.strip() for value in c.answers.values()
+            if value.strip() and value.strip() != i18n.t("unspecified")
+        ))
+        return " ".join([head + ".", *details, i18n.t("clar_tail")])
     clar = [_clar(c) for c in state.custom_items]
     for fid in state.skipped:
         f = catalog.field(fid)

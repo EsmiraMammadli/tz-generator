@@ -2,9 +2,11 @@
 from __future__ import annotations
 
 import uuid
-from typing import Any, Literal, Optional
+from typing import Annotated, Any, Literal, Optional
 
 from pydantic import BaseModel, Field
+
+from .config import MAX_MESSAGE_CHARS
 
 # user=müştəri dedi, template=şablon, calculated=qaydalarla hesablanıb (saat/qiymət/platforma),
 # open=müştəri bilmir, dəqiqləşdirilməlidir, inferred=köhnə sessiyalar üçün (artıq yeni təxmin yaradılmır)
@@ -128,13 +130,13 @@ class LanguageIn(BaseModel):
 
 
 class MessageIn(BaseModel):
-    text: str = Field(min_length=1, max_length=4000)
+    text: str = Field(min_length=1, max_length=MAX_MESSAGE_CHARS)
 
 
 class AnswersIn(BaseModel):
     """Xülasə ekranından sahə və səhifə məzmununun redaktəsi (söhbətə qayıtmadan)."""
     fields: dict[str, str] = Field(default_factory=dict)
-    page_content: dict[str, str] = Field(default_factory=dict)
+    page_content: dict[str, Annotated[str, Field(max_length=MAX_MESSAGE_CHARS)]] = Field(default_factory=dict)
     open: list[str] = Field(default_factory=list)  # açıq sual kimi qeyd olunacaq sahə id-ləri
 
 

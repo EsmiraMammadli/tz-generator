@@ -25,6 +25,13 @@ structure_question:
       text: {az: 'Tətbiq üçün aşağıdakı əsas ekranları təklif edirəm. Çıxarmaq, əlavə etmək və ya adını dəyişmək istədiyiniz nə var? Cavabı yazın və ya kartdakı düymələrdən istifadə edin. Hər şey uyğundursa, "Struktur uyğundur" yazın.', en: 'I suggest the main screens below for the app. What would you like to remove, add or rename? Write it in the chat or use the buttons on the card. If everything fits, write "Structure looks good".', ru: 'Я предлагаю для приложения основные экраны ниже. Что вы хотите убрать, добавить или переименовать? Напишите в чате или используйте кнопки на карточке. Если всё подходит, напишите «Структура подходит».'}
       why: {az: 'Ekranlar tətbiqin əsas planıdır: istifadəçinin hansı yolla gedəcəyini və ilkin versiyanın (MVP) həcmini göstərir.', en: 'Screens are the main plan of the app: they show the path users take and the scope of the first version (MVP).', ru: 'Экраны это основной план приложения: они показывают путь пользователя и объём первой версии (MVP).'}
 page_content_question:
+  ecommerce_questions:
+    banner: {az: '**{name}** üçün hansı bannerlər, kampaniyalar və məhsul vitrinləri lazımdır?', en: 'What banners, campaigns and product displays should **{name}** include?', ru: 'Какие баннеры, акции и подборки товаров нужны на странице **{name}**?'}
+    product_catalog: {az: '**{name}** necə qruplaşdırılsın? Kateqoriyalar, filtrlər və sıralama üçün vacib seçimləri yazın.', en: 'How should **{name}** be organized? List the categories, filters and sorting options you need.', ru: 'Как организовать **{name}**? Укажите нужные категории, фильтры и варианты сортировки.'}
+    product_detail: {az: '**{name}** üçün hansı məlumatlar lazımdır? Məsələn, ölçü, rəng, stok və rəylər.', en: 'What information is needed on **{name}**, such as size, color, stock and reviews?', ru: 'Какие данные нужны на странице **{name}**, например размер, цвет, наличие и отзывы?'}
+    cart: {az: '**{name}** zamanı ödəniş üsulundan başqa hansı sifariş qaydaları vacibdir? Məsələn, qonaq sifarişi və ya çatdırılma seçimi.', en: 'What checkout rules matter beyond the payment method on **{name}**, such as guest checkout or delivery choices?', ru: 'Какие правила оформления нужны на странице **{name}** помимо способа оплаты, например гостевой заказ или выбор доставки?'}
+    user_account: {az: '**{name}** səhifəsində standart sifariş tarixçəsindən əlavə hansı bölmələr lazımdır?', en: 'Which sections should **{name}** include beyond standard order history?', ru: 'Какие разделы нужны на странице **{name}** помимо стандартной истории заказов?'}
+    contact_form: {az: '**{name}** səhifəsində standart müraciət formasına hansı əlavə xanalar və ya bölmələr lazımdır?', en: 'Which extra fields or sections should **{name}** include beyond the standard contact form?', ru: 'Какие дополнительные поля или разделы нужны на странице **{name}** помимо стандартной формы связи?'}
   why: {az: 'Məzmun hazır olmayanda sayt gecikir; kimin nəyi hazırlayacağını əvvəlcədən bilmək qrafiki dəqiqləşdirir.', en: 'Sites are delayed when content is not ready; knowing who prepares what makes the schedule realistic.', ru: 'Сайты задерживаются, когда контент не готов; знание о том, кто что готовит, делает график реалистичным.'}
   by_service:
     erp_crm:
@@ -34,7 +41,7 @@ page_content_question:
       text: {az: 'Modul: **{name}**. Bu modul nəyi etməlidir? Məsələn: hansı proseslər, sənədlər, hesabatlar, kim istifadə edəcək.', en: 'Module: **{name}**. What should this module do? For example: which processes, documents, reports and who will use it.', ru: 'Модуль: **{name}**. Что должен делать этот модуль? Например: какие процессы, документы, отчёты и кто будет им пользоваться.'}
     mobile:
       text: {az: 'Ekran: **{name}**. Bu ekranda nə olmalıdır? Məsələn: hansı məlumatlar, düymələr, hərəkətlər və kim istifadə edəcək.', en: 'Screen: **{name}**. What should be on this screen? For example: which data, buttons, actions and who will use it.', ru: 'Экран: **{name}**. Что должно быть на этом экране? Например: какие данные, кнопки, действия и кто будет им пользоваться.'}
-  text: {az: 'Səhifə: **{name}**. Orada hansı məzmun olacaq? Məsələn: mətnlər, şəkillər, məhsullar, sənədlər və onları kim hazırlayacaq.', en: 'Page: **{name}**. What content will go on it? For example: texts, images, products, documents and who will prepare them.', ru: 'Страница: **{name}**. Какой контент на ней будет? Например: тексты, изображения, товары, документы и кто их подготовит.'}
+  text: {az: 'Səhifə: **{name}**. Orada hansı məzmun olacaq? Məsələn, mətnlər, şəkillər və ya sənədlər.', en: 'Page: **{name}**. What content will go on it? For example, text, images or documents.', ru: 'Страница: **{name}**. Какой контент на ней будет? Например, тексты, изображения или документы.'}
   all_later_chip: {az: Bütün səhifələrin məzmununu sonra göndərəcəm, en: I will send the content for all pages later, ru: Контент всех страниц отправлю позже}
 custom_why: {az: 'Bu funksiya hazır kataloqda yoxdur, ona görə developer onu düzgün qiymətləndirmək üçün bu detalları bilməlidir.', en: 'This feature is not in our ready catalog, so the developer needs these details to estimate it properly.', ru: 'Этой функции нет в нашем готовом каталоге, поэтому разработчику нужны эти детали для правильной оценки.'}
 custom_questions:
@@ -89,6 +96,8 @@ fields:
     question: {az: 'Şirkətinizin (və ya saytınızın) adı nədir?', en: 'What is the name of your company (or website)?', ru: 'Как называется ваша компания (или сайт)?'}
     why: {az: 'Ad sənədin başlığında və layihənin təsvirində istifadə olunacaq.', en: 'The name is used in the document title and in the project description.', ru: 'Название используется в заголовке документа и в описании проекта.'}
   purpose:
+    questions_by_site_type:
+      ecommerce: {az: 'Mağazada hansı məhsulları satacaqsınız?', en: 'What products will your store sell?', ru: 'Какие товары будет продавать ваш магазин?'}
     section: 1
     skippable: false
     label: {az: Saytın məqsədi, en: Purpose of the website, ru: Цель сайта}

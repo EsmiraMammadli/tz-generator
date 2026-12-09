@@ -441,9 +441,15 @@
       border-top-left-radius: 4px;
     }
     .message-row.user .msg-bubble {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
       background: var(--primary);
       color: var(--text-inverse);
       border-top-right-radius: 4px;
+    }
+    .page-content-text {
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
     }
     .msg-time {
       font-size: 11px;

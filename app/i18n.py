@@ -104,6 +104,20 @@ S: dict[str, dict[str, Any]] = {
         "ru": "Есть другие изменения? Можно использовать кнопки на карточке или поле для текста под ней. "
               "Если нет, выберите «{ok}».",
     },
+    "answer_later": {"az": "Sonra", "en": "Later", "ru": "Позже"},
+    "page_content_saved": {"az": "Məzmunu saxladım.", "en": "Content saved.", "ru": "Контент сохранён."},
+    "page_details_saved": {"az": "Səhifə məlumatlarını saxladım.", "en": "Page details saved.", "ru": "Сведения о страницах сохранены."},
+    "page_answer_exists": {
+        "az": "Bu mətni artıq «{name}» üçün saxlamışam.",
+        "en": "I already saved this text for «{name}».",
+        "ru": "Этот текст уже сохранён для страницы «{name}».",
+    },
+    "custom_details": {
+        "az": "**«{title}»** üçün əlavə vacib detal varsa, bir mesajda yazın. Məsələn, xüsusi iş qaydası və ya qoşulacaq sistem. Hazır deyilsə, «Sonra» seçin.",
+        "en": "Add any important detail for **«{title}»** in one message, such as a workflow or system connection. Choose «Later» if you need more time.",
+        "ru": "Укажите важные детали для **«{title}»** в одном сообщении, например правила работы или подключаемую систему. Если данных пока нет, выберите «Позже».",
+    },
+    "custom_details_saved": {"az": "Funksiyanın detallarını saxladım.", "en": "Feature details saved.", "ru": "Детали функции сохранены."},
     "custom_intro": {
         "az": "**«{title}»** tələbini dəqiqləşdirək (bu hissə hazır kataloqda yoxdur, ona görə developer ayrıca qiymətləndirəcək). ",
         "en": "Let's clarify the requirement **«{title}»** (this part is not in our ready catalog, so the developer will estimate it separately). ",
@@ -193,12 +207,9 @@ S: dict[str, dict[str, Any]] = {
     },
     "unspecified": {"az": "Dəqiqləşdirilməyib", "en": "Not specified", "ru": "Не уточнено"},
     "page_content_intro": {
-        "az": "Struktur təsdiqləndi. İndi hər səhifənin məzmununu soruşacağam ki, developer nəyin hazırlanacağını bilsin. "
-              "Bilmədiyiniz səhifəni «açıq sual» kimi qeyd edə bilərsiniz.\n\n",
-        "en": "The structure is confirmed. Now I will ask about the content of each page, so the developer knows what has to be prepared. "
-              "You can mark any page you are unsure about as an \"open question\".\n\n",
-        "ru": "Структура подтверждена. Теперь я спрошу про контент каждой страницы, чтобы разработчик знал, что нужно подготовить. "
-              "Любую страницу, по которой пока не уверены, можно отметить как «открытый вопрос».\n\n",
+        "az": "Struktur təsdiqləndi. Bir neçə səhifəni eyni mesajda təsvir edə bilərsiniz. Hər səhifəni yeni sətirdə adı ilə başlayın, məsələn, «Ana səhifə: kampaniya banneri».\n\n",
+        "en": "Structure confirmed. To describe several pages in one message, start each section with the page name followed by a colon.\n\n",
+        "ru": "Структура подтверждена. Чтобы описать несколько страниц сразу, начните каждый раздел с названия страницы и двоеточия.\n\n",
     },
     "dont_guess_page": {
         "az": "Cavabı təxmin etmirəm. Qısa cavab yazın. Hələ bilmirsinizsə, «{skip}» yazın.",

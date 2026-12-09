@@ -8,7 +8,7 @@ import difflib
 import logging
 import re
 
-from . import catalog, i18n, rules
+from . import catalog, config, i18n, rules
 from .i18n import set_lang, t
 from .llm import Ctx, Extractor, is_confirm, is_default_text, llm_mode
 from .schemas import Extraction, Page, PageOp, TurnResult, TZState
@@ -51,13 +51,19 @@ def question_for(slot: str, state: TZState) -> tuple[str, list[str], bool]:
         chips = []
         if sum(1 for p in state.structure.pages if p.content_status == "pending") > 1:
             chips.append(pc["all_later_chip"])  # qalan bütün səhifələr üçün bir kliklə
-        return intro + pc["text"].format(name=page.name), chips, False
+        question = pc["text"]
+        if rules.option_value(state, "site_type") == "ecommerce":
+            questions = pc.get("ecommerce_questions", {})
+            question = next((questions[m.type] for m in page.modules if m.type in questions), question)
+        return intro + question.format(name=page.name), chips, False
     if slot.startswith("custom:"):
         _, cid, qid = slot.split(":")
         item = next(c for c in state.custom_items if c.id == cid)
+        if qid == "details":
+            return t("custom_details", title=item.title), [t("answer_later")], False
         q = cfg["custom_questions"][qid]
         intro = t("custom_intro", title=item.title) if qid == "who_uses" else ""
-        return intro + q, [cfg["custom_default_chip"]], False
+        return intro + q, [t("answer_later")], False
     fid = slot.split(":", 1)[1]
     f = catalog.field(fid)
     if fid == "service" and state.turns == 0:  # ilk salamlaşma: forma yox, təbii danışıq üçün nümunə cümlələr
@@ -69,7 +75,8 @@ def question_for(slot: str, state: TZState) -> tuple[str, list[str], bool]:
         chips.append(f["skip_chip_label"])
     elif f.get("default_chip_label"):  # məs. "Nümunə yoxdur": faktiki cavabdır
         chips.append(f["default_chip_label"])
-    return f["question"], chips, False
+    question = f.get("questions_by_site_type", {}).get(rules.option_value(state, "site_type"), f["question"])
+    return question, chips, False
 
 
 def why_for(slot: str, state: TZState) -> str:
@@ -140,6 +147,11 @@ def apply_page_ops(state: TZState, ops: list[PageOp], missing: list[str] | None 
             if not mods and not unknown and not non_web:
                 mid = catalog.match_module(name)
                 mods = [mid] if mid else []
+            if mods == ["newsletter"] and not op.purpose and not unknown:
+                if not rules.has_module(state, "newsletter"):
+                    state.structure.global_features.append(rules.make_module("newsletter", "user"))
+                    notes.append(t("note_module_added", title=catalog.module_title("newsletter")))
+                continue
             page = Page(name=name, purpose=op.purpose or "", source="user",
                         modules=[rules.make_module(m, "user") for m in mods])
             state.structure.pages.append(page)
@@ -209,7 +221,10 @@ def _mark_open(state: TZState, slot: str) -> bool:
         return False
     if slot.startswith("custom:"):
         _, cid, qid = slot.split(":")
-        next(c for c in state.custom_items if c.id == cid).answers[qid] = t("unspecified")
+        item = next((item for item in state.custom_items if item.id == cid), None)
+        if item is None:
+            return False
+        item.answers[qid] = t("unspecified")
         return True
     return False
 
@@ -237,7 +252,102 @@ def _on_service_change(state: TZState, old_service) -> None:
         rules.apply_template(state, key)
 
 
+def _recover_legacy_page_answers(state: TZState) -> bool:
+    """Recover answers saved as '<page> content' custom features by older versions."""
+    if not state.page_intro_shown or not state.custom_items:
+        return False
+    titles = {}
+    for page in state.structure.pages:
+        for name in (f"{page.name} məzmunu", f"{page.name}nin məzmunu", f"{page.name} content",
+                     f"content for {page.name}", f"контент {page.name}"):
+            titles[catalog.fold(name)] = page
+
+    merged = set()
+    stale_slot = False
+    for item in state.custom_items:
+        title = catalog.fold(item.title)
+        page = titles.get(title)
+        if page is None:
+            continue
+        archived = [item.answers.get("data_input", ""), item.description]
+        content = max((v for v in archived if len(v) >= 25 and catalog.fold(v) != title),
+                      key=len, default="")
+        if not content and page.content_status != "answered":
+            continue
+        if content and page.content_status != "answered":
+            page.content, page.content_status = content, "answered"
+        if state.pending_slot == f"page:{page.id}" or (state.pending_slot or "").startswith(f"custom:{item.id}:"):
+            stale_slot = True
+        merged.add(title)
+    if merged:
+        state.custom_items[:] = [item for item in state.custom_items if catalog.fold(item.title) not in merged]
+        for modules in [state.structure.global_features, *(page.modules for page in state.structure.pages)]:
+            modules[:] = [m for m in modules if m.kind != "custom" or catalog.fold(m.description) not in merged]
+    return stale_slot
+
+
+def _page_answers(state: TZState, active: Page, text: str) -> list[tuple[Page, str]]:
+    """Accept a single answer or a batch headed by exact page names followed by a colon."""
+    pages = {catalog.fold(page.name): page for page in state.structure.pages}
+    sections: dict[str, tuple[Page, list[str]]] = {}
+    current = None
+    for line in text.splitlines():
+        label, sep, body = line.partition(":")
+        page = pages.get(catalog.fold(label.strip(" #*-"))) if sep else None
+        if page is not None:
+            _, current = sections.setdefault(page.id, (page, []))
+            current.append(body.strip())
+        elif current is not None:
+            current.append(line)
+        elif line.strip():
+            return [(active, text)]
+    if not sections:
+        return [(active, text)]
+    return [(page, value) for page, lines in sections.values() if (value := "\n".join(lines).strip())]
+
+
+def _apply_scoped_answer(state: TZState, slot: str, text: str, ext: Extraction) -> bool:
+    if ext.skip_rest and slot.startswith("page:"):
+        for page in state.structure.pages:
+            if page.content_status == "pending":
+                page.content_status = "open"
+        return True
+    if ext.skip:
+        return _mark_open(state, slot)
+    if ext.wants_default or not text.strip():
+        return False
+    if slot.startswith("page:"):
+        active = rules.find_page_by_id(state, slot.split(":", 1)[1])
+        if active is None or active.content_status != "pending":
+            return False
+        if active.source == "template" and rules.option_value(state, "site_type") == "ecommerce":
+            if catalog.fold(text) in {"yox", "yoxdur", "elave yoxdur", "no", "no additions", "нет", "без дополнений"}:
+                active.content_status = "answered"
+                return True
+        changed = False
+        for page, value in _page_answers(state, active, text.strip()):
+            if len(value) <= config.MAX_MESSAGE_CHARS:
+                page.content, page.content_status = value, "answered"
+                changed = True
+        if changed and not rules.next_page_pending(state):
+            ext.ack = t("page_details_saved")
+        elif changed:
+            ext.ack = t("page_content_saved")
+        return changed
+
+    _, cid, qid = slot.split(":")
+    item = next((c for c in state.custom_items if c.id == cid), None)
+    if item is None or qid in item.answers or rules.custom_complete(item):
+        return False
+    item.answers[qid] = text.strip()
+    ext.ack = t("custom_details_saved")
+    return True
+
+
 def apply_extraction(state: TZState, slot: str, text: str, ext: Extraction) -> bool:
+    # A page description or a feature answer belongs only to its own record.
+    if slot.startswith(("page:", "custom:")):
+        return _apply_scoped_answer(state, slot, text, ext)
     changed = False
     slot_fid = slot.split(":", 1)[1] if slot.startswith("field:") else None
     order = {fid: i for i, fid in enumerate(catalog.flow())}
@@ -260,7 +370,9 @@ def apply_extraction(state: TZState, slot: str, text: str, ext: Extraction) -> b
             continue
         extra = fid != slot_fid  # uzun cavabdan çıxarılan, hazırkı sualdan kənar sahə
         if extra and (f.get("ask", True) is False or not rules.field_applicable(fid, state)):
-            continue  # indi tətbiq olunmur (məs. modul yoxdur): vaxtı gələndə soruşulacaq
+            continue
+        if extra and fid in state.fields and state.fields[fid].source == "user":
+            continue  # explicit corrections are handled above
         val = rules.coerce_field(fid, ext.fields[fid])
         if val is None:
             continue
@@ -289,11 +401,6 @@ def apply_extraction(state: TZState, slot: str, text: str, ext: Extraction) -> b
         rules.set_field(state, "idea", text.strip()[:500], "user")  # müştərinin öz sözləri layihə təsviridir
     if ext.skip and slot != "final":
         changed |= _mark_open(state, slot)
-    if ext.skip_rest:  # düymə: qalan bütün səhifələrin məzmunu sonra göndəriləcək
-        for p in state.structure.pages:
-            if p.content_status == "pending":
-                p.content, p.content_status = "", "open"
-                changed = True
     if ext.custom_requests and rules.service_of(state) not in (None, "website"):
         ext.page_ops += [PageOp(op="add", name=c.title.strip()[:80], purpose=c.description[:300])
                          for c in ext.custom_requests if c.title.strip()]
@@ -318,19 +425,6 @@ def apply_extraction(state: TZState, slot: str, text: str, ext: Extraction) -> b
     if ext.structure_confirmed and state.structure.pages:
         state.structure_confirmed = True
         changed = True
-    # slotun xüsusi halları
-    if (slot.startswith("page:") and text.strip() and not ext.wants_default
-            and not (ext.page_ops or ext.custom_requests or ext.skip or ext.skip_rest)):
-        page = rules.find_page_by_id(state, slot.split(":", 1)[1])
-        if page and page.content_status == "pending":  # cavabın özü səhifənin məzmunudur
-            page.content, page.content_status = text.strip()[:800], "answered"
-            changed = True
-    if slot.startswith("custom:") and not ext.wants_default and text.strip():
-        _, cid, qid = slot.split(":")
-        item = next((c for c in state.custom_items if c.id == cid), None)
-        if item and qid not in item.answers:
-            item.answers[qid] = text.strip()[:500]
-            changed = True
     if slot.startswith("field:"):
         fid = slot.split(":", 1)[1]
         f = catalog.field(fid)
@@ -363,7 +457,7 @@ def _deterministic(state: TZState, slot: str, text: str) -> Extraction | None:
     """Chips və dəqiq uyğunluqlar LLM çağırışı olmadan (kvota qənaəti + uydurmasız)."""
     cfg = catalog.questions_cfg()
     txt = text.strip()
-    if txt.casefold() in ("sonra", "later", "позже") and slot.startswith(("field:", "page:")):
+    if catalog.fold(txt) in ("sonra", "later", "позже") and slot.startswith(("field:", "page:", "custom:")):
         return Extraction(skip=True)
     if _is_skip_text(txt, cfg["skip_chip"]) and slot.startswith("field:"):
         return Extraction(skip=True)
@@ -540,8 +634,20 @@ def _heuristic_pass(state: TZState, text: str) -> bool:
 def process_turn(state: TZState, text: str, extractor: Extractor) -> TurnResult:
     set_lang(state.language)
     state.turns += 1
+    stale_slot = _recover_legacy_page_answers(state)
+    if stale_slot:
+        return _finish(state, Extraction(ack=t("page_details_saved")), True)
     slot = state.pending_slot or rules.next_slot(state)
     ext = _deterministic(state, slot, text)
+    if ext is None and slot.startswith("page:"):
+        target = rules.find_page_by_id(state, slot.split(":", 1)[1])
+        if target and _page_answers(state, target, text.strip()) == [(target, text.strip())]:
+            normalized = " ".join(text.split())
+            duplicate = next((p for p in state.structure.pages
+                              if p.id != target.id and p.content_status == "answered"
+                              and " ".join(p.content.split()) == normalized), None)
+            if duplicate and len(normalized) >= 40:
+                return _reask(state, slot, t("page_answer_exists", name=duplicate.name))
     if ext is None and state.turns <= 2:  # dil avtomatik təyini: yalnız söhbətin əvvəlində (ilk 2 sərbəst mesaj)
         lang = i18n.detect_language(text)
         if lang and lang != state.language:
@@ -554,8 +660,11 @@ def process_turn(state: TZState, text: str, extractor: Extractor) -> TurnResult:
         if expl:  # «ERP nədir?»: izah + eyni sual (cavab kimi qeyd edilmir)
             return _reask(state, slot, expl)
     if ext is None:
-        q_text, _, _ = question_for(slot, state)
-        ext = extractor.extract(Ctx(state=state, text=text, slot=slot, last_question=q_text))
+        if slot.startswith(("page:", "custom:")):
+            ext = Extraction(wants_default=len(text.strip()) <= 80 and is_default_text(text))
+        else:
+            q_text, _, _ = question_for(slot, state)
+            ext = extractor.extract(Ctx(state=state, text=text, slot=slot, last_question=q_text))
     if ext.wants_default and slot != "final" and not (ext.fields or ext.page_ops or ext.custom_requests):
         return _handle_unknown(state, slot)
     first_pass = slot == "field:service" and rules.service_of(state) is None
@@ -625,7 +734,10 @@ def apply_answers(state: TZState, fields: dict[str, str], page_content: dict[str
         if not page:
             rejected.append(pid)
             continue
-        val = (text or "").strip()[:800]
+        val = (text or "").strip()
+        if len(val) > config.MAX_MESSAGE_CHARS:
+            rejected.append(page.name)
+            continue
         if not val:
             page.content, page.content_status = "", "open"
         else:
