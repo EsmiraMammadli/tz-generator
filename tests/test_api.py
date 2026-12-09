@@ -53,7 +53,7 @@ def finish_chat(c, sid):
     last = None
     answers = list(ANSWERS)
     from app import config
-    if config.SMTP_HOST:  # server e-poçt göndərə bilirsə, «sənədi e-poçtla göndərək?» sualı da verilir
+    if config.email_transport():  # server e-poçt göndərə bilirsə, «sənədi e-poçtla göndərək?» sualı da verilir
         i = answers.index("+994 50 123 45 67") + 1
         answers.insert(i, "E-poçtla göndərməyin")
     for a in answers:

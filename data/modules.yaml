@@ -46,9 +46,11 @@ analytics_requirements:
 base_requirements:
   tech:
   - {az: SSL/HTTPS sertifikatı (məcburi), en: SSL/HTTPS certificate (mandatory), ru: SSL/HTTPS-сертификат (обязательно)}
-  - {az: 'Verilənlər bazası: MariaDB/MySQL', en: 'Database: MariaDB/MySQL', ru: 'База данных: MariaDB/MySQL'}
+  - id: database
+    text: {az: 'Verilənlər bazası: MariaDB/MySQL', en: 'Database: MariaDB/MySQL', ru: 'База данных: MariaDB/MySQL'}
   - {az: 'SEO: meta teqlər, açar sözlər, SEO dostu URL, sitemap.xml', en: 'SEO: meta tags, keywords, SEO-friendly URLs, sitemap.xml', ru: 'SEO: мета-теги, ключевые слова, SEO-friendly URL, sitemap.xml'}
-  - {az: 'Hostinq: developer tövsiyəsinə uyğun (RAM və yaddaş layihə həcminə görə müəyyənləşir)', en: 'Hosting: as recommended by the developer (RAM and storage depend on project size)', ru: 'Хостинг: по рекомендации разработчика (ОЗУ и объём хранилища зависят от размера проекта)'}
+  - id: hosting
+    text: {az: 'Hostinq: developer tövsiyəsinə uyğun (RAM və yaddaş layihə həcminə görə müəyyənləşir)', en: 'Hosting: as recommended by the developer (RAM and storage depend on project size)', ru: 'Хостинг: по рекомендации разработчика (ОЗУ и объём хранилища зависят от размера проекта)'}
   functional:
   - {az: Saytın məzmununun admin panel (CMS) vasitəsilə idarə olunması, en: Site content managed through an admin panel (CMS), ru: Управление контентом сайта через админ-панель (CMS)}
   - {az: Səhifənin yüklənmə sürəti ≤ 3 saniyə, en: Page load time ≤ 3 seconds, ru: Скорость загрузки страницы ≤ 3 секунд}
@@ -284,7 +286,8 @@ service_requirements:
     - {az: 'Qutuların istifadəçi cihazlarında (kompüter, telefon) qurulması', en: 'Setting up mailboxes on user devices (computer, phone)', ru: 'Настройка ящиков на устройствах пользователей (компьютер, телефон)'}
     security:
     - {az: 'Spam və zərərli məktub filtri', en: 'Spam and malicious e-mail filtering', ru: 'Фильтрация спама и вредоносных писем'}
-    - {az: 'İki mərhələli doğrulama (tövsiyə)', en: 'Two-step verification (recommended)', ru: 'Двухэтапная проверка (рекомендуется)'}
+    - id: two-step-verification
+      text: {az: 'İki mərhələli doğrulama', en: 'Two-step verification', ru: 'Двухэтапная проверка'}
   support:
     tech:
     - {az: 'İşə başlamazdan əvvəl saytın cari vəziyyətinin yoxlanması və ehtiyat nüsxəsi', en: 'Checking the current state of the site and taking a backup before work starts', ru: 'Проверка текущего состояния сайта и резервная копия перед началом работ'}

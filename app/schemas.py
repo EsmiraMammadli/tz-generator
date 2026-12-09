@@ -10,7 +10,7 @@ from .config import MAX_MESSAGE_CHARS
 
 # user=müştəri dedi, template=şablon, calculated=qaydalarla hesablanıb (saat/qiymət/platforma),
 # open=müştəri bilmir, dəqiqləşdirilməlidir, inferred=köhnə sessiyalar üçün (artıq yeni təxmin yaradılmır)
-Source = Literal["user", "inferred", "template", "calculated", "open"]
+Source = Literal["user", "confirmed", "inferred", "template", "standard", "calculated", "open"]
 
 
 def new_id() -> str:
@@ -70,6 +70,11 @@ class FileMeta(BaseModel):
     size: int = 0
 
 
+class RecommendationAnswer(BaseModel):
+    choice: Literal["yes", "no"]
+    alternative: str = Field(default="", max_length=1000)
+
+
 class TZState(BaseModel):
     language: str = "az"
     fields: dict[str, FieldValue] = Field(default_factory=dict)
@@ -78,6 +83,8 @@ class TZState(BaseModel):
     structure_confirmed: bool = False
     structure_shown: bool = False
     page_intro_shown: bool = False
+    technical_choices: dict[str, str] = Field(default_factory=dict)
+    recommendation_answers: dict[str, RecommendationAnswer] = Field(default_factory=dict)
     skipped: list[str] = Field(default_factory=list)
     files: list[FileMeta] = Field(default_factory=list)
     pending_slot: Optional[str] = None
@@ -137,6 +144,7 @@ class AnswersIn(BaseModel):
     """Xülasə ekranından sahə və səhifə məzmununun redaktəsi (söhbətə qayıtmadan)."""
     fields: dict[str, str] = Field(default_factory=dict)
     page_content: dict[str, Annotated[str, Field(max_length=MAX_MESSAGE_CHARS)]] = Field(default_factory=dict)
+    recommendations: dict[str, RecommendationAnswer] = Field(default_factory=dict, max_length=20)
     open: list[str] = Field(default_factory=list)  # açıq sual kimi qeyd olunacaq sahə id-ləri
 
 

@@ -28,12 +28,12 @@ def _fmt(item: dict, lang: str) -> str:
 
 
 def _status(item: dict) -> str:
-    """user = müştəri dedi; open = dəqiqləşdirilməli; rec = tövsiyə (şablon/standart/hesablama, müştəri təsdiqləməyib)."""
     src = item.get("source")
-    return "user" if src == "user" else "open" if src == "open" else "rec"
+    return src if src in STATUS_COLORS else "rec"
 
 
-STATUS_COLORS = {"user": "1B7F3B", "rec": "6B7280", "open": "B45309"}
+STATUS_COLORS = {"user": "1B7F3B", "confirmed": "1B7F3B", "rec": "6B7280",
+                 "open": "B45309", "standard": "55657A", "calculated": "55657A"}
 
 
 def _is_req(it: dict) -> bool:
@@ -165,7 +165,7 @@ def _legend(doc, L: str) -> None:
 
 
 def _status_label(st: str, L: str) -> str:
-    return t({"user": "doc_status_user", "rec": "doc_status_rec", "open": "doc_status_open"}[st], L)
+    return t(f"doc_status_{st}", L)
 
 
 def _open_questions_docx(doc, tz: dict, L: str) -> None:
@@ -352,7 +352,7 @@ def build_html(tz: dict, files_dir: Path | None = None) -> str:
            "body{font-family:'DejaVu Sans',Arial,sans-serif;font-size:10pt;color:#1a1a1a}"
            "h1{color:#111;font-size:22pt;margin:8px 0}h2{font-size:13pt;border-bottom:2px solid #E88B13;padding-bottom:3px;margin-top:20px;break-after:avoid}"
            "table{width:100%;border-collapse:collapse}th,td{border:1px solid #e5e7eb;padding:5px 8px;text-align:left;vertical-align:top}"
-           "th{background:#f6f6f6;width:26%}td.st{width:16%;font-size:8pt;font-weight:bold}td.st.user{color:#1B7F3B}td.st.rec{color:#6B7280}td.st.open{color:#B45309}"
+           "th{background:#f6f6f6;width:26%}td.st{width:16%;font-size:8pt;font-weight:bold}td.st.user,td.st.confirmed{color:#1B7F3B}td.st.rec{color:#6B7280}td.st.open{color:#B45309}"
            ".meta{color:#6b7280}.legend{font-size:8.5pt;color:#55657a}ol.toc{font-size:10pt;line-height:1.5;list-style:none;padding-left:0}"
            ".sw{display:inline-block;width:14px;height:14px;border:1px solid #94a3b8;border-radius:3px;vertical-align:middle}"
            "h3{font-size:11pt;margin-top:14px}.att{display:flex;flex-wrap:wrap;gap:10px}figure{margin:0}"

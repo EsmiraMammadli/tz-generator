@@ -1,10 +1,11 @@
+import base64
 import logging
 
 import httpx
 
 from app import config, notify
 
-from tests.test_api import client, finish_chat, start  # noqa: F401
+from tests.test_api import ANSWERS, client, finish_chat, start  # noqa: F401
 
 
 class FakeSMTP:
@@ -34,6 +35,8 @@ class FakeSMTP:
 
 def _configure(monkeypatch, email=True, telegram=True):
     FakeSMTP.sent, FakeSMTP.fail = [], False
+    monkeypatch.setattr(config, "RESEND_API_KEY", "")
+    monkeypatch.setattr(config, "RESEND_FROM", "")
     monkeypatch.setattr(notify.smtplib, "SMTP", FakeSMTP)
     monkeypatch.setattr(config, "NOTIFY_EMAIL", "dev@agency.az, boss@agency.az" if email else "")
     monkeypatch.setattr(config, "SMTP_HOST", "smtp.example.com" if email else "")
@@ -126,3 +129,60 @@ def test_open_questions_listed_in_message(client, monkeypatch):
     client.post(f"/sessions/{sid}/confirm")
     body = FakeSMTP.sent[0].get_body().get_content()
     assert "Açıq suallar" in body and "Rəqib" in body
+
+
+def test_resend_delivers_both_docx_copies_without_smtp(client, monkeypatch):
+    _configure(monkeypatch, email=False, telegram=False)
+    monkeypatch.setattr(config, "RESEND_API_KEY", "re_test_key")
+    monkeypatch.setattr(config, "RESEND_FROM", "166 Tech <tz@agency.test>")
+    monkeypatch.setattr(config, "NOTIFY_EMAIL", "team@agency.test")
+    calls = []
+
+    def post(url, *, headers, json, timeout):
+        calls.append((url, headers, json))
+        return httpx.Response(200, request=httpx.Request("POST", url), json={"id": "test-message"})
+
+    monkeypatch.setattr(notify.httpx, "post", post)
+    sid = start(client)["session_id"]
+    path = f"/sessions/{sid}"
+    for answer in ANSWERS:
+        r = client.post(path + "/messages", json={"text": answer})
+        assert r.status_code == 200
+        if answer == "+994 50 123 45 67":
+            assert "DOCX" in r.json()["reply"]
+            assert client.post(path + "/messages", json={"text": "customer@example.test"}).status_code == 200
+
+    assert client.post(path + "/confirm").json()["status"] == "ready"
+    assert client.post(path + "/confirm").json()["status"] == "ready"
+    assert not FakeSMTP.sent and len(calls) == 2
+    downloaded = client.get(path + "/download?format=docx").content
+    assert [item[2]["to"] for item in calls] == [["team@agency.test"], ["customer@example.test"]]
+    for url, headers, payload in calls:
+        assert url == "https://api.resend.com/emails"
+        assert headers["Authorization"] == "Bearer re_test_key"
+        assert payload["from"] == config.RESEND_FROM
+        attached = payload["attachments"][0]
+        assert attached["filename"].endswith(".docx")
+        assert base64.b64decode(attached["content"]) == downloaded
+
+
+def test_resend_failure_is_logged_and_never_retried_as_smtp(tmp_path, monkeypatch, caplog):
+    _configure(monkeypatch, telegram=False)
+    key = "re_dummy_private_key"
+    monkeypatch.setattr(config, "RESEND_API_KEY", key)
+    monkeypatch.setattr(config, "RESEND_FROM", "tz@agency.test")
+
+    def post(url, **kwargs):
+        raise httpx.ConnectError(f"Synthetic provider failure with {key}")
+
+    monkeypatch.setattr(notify.httpx, "post", post)
+    docx = tmp_path / "test.docx"
+    docx.write_bytes(b"test")
+    ctx = {"sections": [{"items": [{"field_id": "client_email", "value": "customer@example.test"}]}]}
+
+    with caplog.at_level(logging.INFO):
+        result = notify.notify_confirmed(ctx, docx, "fake-session")
+    assert result == {"email": "failed", "telegram": "off", "client": "failed"}
+    assert not FakeSMTP.sent
+    assert {rec.ctx["channel"] for rec in caplog.records if rec.message == "notify_failed"} == {"email", "client"}
+    assert key not in str([rec.ctx for rec in caplog.records if hasattr(rec, "ctx")])

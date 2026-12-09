@@ -112,7 +112,7 @@ All settings are environment variables (see `.env.example`). Never commit `.env`
 | `RATE_LIMIT_PER_MIN` | Per-IP request limit. |
 | `RETENTION_DAYS` | Automatic cleanup of old sessions. |
 | `TRUST_PROXY` | Set to `1` behind a reverse proxy (Railway, Render, Fly). |
-| `NOTIFY_EMAIL`, `SMTP_*`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Optional notification when a customer confirms a TZ (disabled if empty). |
+| `NOTIFY_EMAIL`, `RESEND_API_KEY`, `RESEND_FROM`, `SMTP_*`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Notifications after the customer confirms the document. |
 | `AGENCY_NAME`, `AGENCY_TAGLINE`, `AGENCY_SITE`, `AGENCY_PHONE`, `AGENCY_EMAIL`, `AGENCY_COLOR`, `AGENCY_LOGO_PATH` | Document header. Defaults are 166 Tech. |
 | `SHOW_ESTIMATES` | `1` shows the sample hours / price / weeks calculation for websites. **Default off**, see below. |
 
@@ -121,6 +121,12 @@ Generate a good admin token:
 ```bash
 python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
+
+### Email delivery
+
+On Railway Free, Trial or Hobby, use the Resend HTTPS API. In the application service variables, set `RESEND_API_KEY` and `RESEND_FROM`. Use a sender at a verified domain for customer delivery. If both Resend settings are present, the application uses Resend. Otherwise it uses SMTP when `SMTP_HOST` is configured. `NOTIFY_EMAIL` optionally sends a copy to the team.
+
+The chat asks for the customer's delivery address when email is configured. Choose an address and confirm a new test document. In Deploy Logs, search for `notify_done` and `notify_failed`. A channel status of `ok` means the provider accepted the request. An existing confirmed document can still be downloaded from its result page.
 
 ### About price and timeline estimates
 

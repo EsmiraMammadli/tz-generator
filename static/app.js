@@ -389,10 +389,10 @@ function renderTree(list) {
     return h('li', { class: 'tree-item' },
       h('div', { class: 'tree-item-text' },
         h('span', { class: 'tree-item-title' }, icon('fa-solid fa-file'), p.name,
-          p.kind === 'custom' ? h('span', { class: 'tree-badge' }, T('xüsusi')) : null),
+          p.kind === 'custom' ? h('span', { class: 'tree-badge' }, T('xüsusi')) : null, sourceTag(p.source)),
         p.purpose ? h('span', { class: 'tree-modules' }, p.purpose) : null,
         pageContentLine(p),
-        p.modules.length ? h('span', { class: 'tree-modules' }, p.modules.map((m) => m.title).join(' · ')) : null),
+        labelledModules(p.modules)),
       h('div', { class: 'tree-actions' },
         h('button', { class: 'tree-btn', type: 'button', title: T('Dəyiş'), 'aria-label': T('Dəyiş'),
           onclick: () => { editingId = p.id; rerenderTrees(); } }, icon('fa-solid fa-pen')),
@@ -416,8 +416,11 @@ async function runPageOps(ops) {
 
 /* ---------- 8. İrəliləyiş paneli ---------- */
 const STATUS_TEXT = { completed: 'Tamamlandı', in_progress: 'Davam edir', pending: 'Gözləyir' };
-const SOURCE_TEXT = { user: 'Siz dediniz', inferred: 'Təxmin edildi (təsdiq lazımdır)', template: 'Tövsiyə',
-  calculated: 'Tövsiyə', open: 'Dəqiqləşdirilməlidir' };
+const SOURCE_TEXT = {
+  user: 'Siz dediniz', confirmed: 'Müştəri razılaşdı', inferred: 'Təxmin edildi (təsdiq lazımdır)',
+  template: 'Tövsiyə', calculated: 'Hesablama', standard: 'Standart tələb',
+  open: 'Dəqiqləşdirilməlidir', mixed: 'Müxtəlif mənbələr',
+};
 const sourceTag = (src) => (SOURCE_TEXT[src] ? h('span', { class: `source-tag ${src}` }, T(SOURCE_TEXT[src])) : null);
 const expanded = new Set();
 
@@ -511,7 +514,7 @@ function panelRow(i) {
     box.addEventListener('click', (e) => e.stopPropagation());
     return box;
   }
-  const row = h('div', { class: 'panel-row' }, h('span', {}, h('strong', {}, i.label + ': '), String(i.value)));
+  const row = h('div', { class: 'panel-row' }, h('span', {}, h('strong', {}, i.label + ': '), String(i.value)), sourceTag(i.source));
   if (i.editable && i.field_id) {
     row.append(h('button', { class: 'tree-btn inline-edit', type: 'button', title: T('Dəyiş'), 'aria-label': T('Dəyiş'),
       onclick: (e) => { e.stopPropagation(); panelNote = ''; panelEditKey = 'f:' + i.field_id; rerenderPanel(); } }, icon('fa-solid fa-pen')));
@@ -639,8 +642,63 @@ function editableView(i, view) {
   view.append(editBtn('f:' + i.field_id));
   return view;
 }
-const shortRow = (i) => editableView(i, kv(i.label, i.value, i.swatches));
-const longRow = (i) => editableView(i, h('li', {}, i.req ? String(i.value) : `${i.label}: ${i.value}`));
+function recommendationReview(item) {
+  const id = item.recommendation_id;
+  if (!id) return null;
+  const reviewKey = 'rec:' + id;
+  const replaceKey = 'rec-replace:' + id;
+  const ask = (key) => { editingKey = key; renderSummary(State.summary); };
+  if (editingKey === replaceKey) {
+    const prompt = T('Bunun yerinə nə istəyirsiniz?');
+    const input = h('textarea', { class: 'edit-input', rows: 2, maxlength: 1000, 'aria-label': prompt });
+    if (item.recommendation_choice === 'no') input.value = String(item.value);
+    const save = h('button', { class: 'btn btn-primary btn-sm', type: 'submit', disabled: !input.value.trim() }, T('Saxla'));
+    input.addEventListener('input', () => { save.disabled = !input.value.trim(); });
+    const form = h('form', { class: 'recommendation-review' }, h('p', {}, prompt), input,
+      h('div', { class: 'tree-edit-actions' }, save,
+        h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: cancelEdit }, T('Ləğv et'))));
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (save.disabled || !input.value.trim()) return;
+      save.disabled = true;
+      await saveAnswers({ recommendations: { [id]: { choice: 'no', alternative: input.value.trim() } } });
+      save.disabled = false;
+    });
+    setTimeout(() => input.focus(), 0);
+    return form;
+  }
+  if (item.recommendation_choice && editingKey !== reviewKey) {
+    return h('button', { class: 'btn btn-secondary btn-sm review-change', type: 'button', onclick: () => ask(reviewKey) }, T('Seçimi dəyiş'));
+  }
+  const no = h('button', { class: 'btn btn-secondary btn-sm', type: 'button', onclick: () => ask(replaceKey) }, T('Yox'));
+  const yes = h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: async () => {
+    yes.disabled = no.disabled = true;
+    await saveAnswers({ recommendations: { [id]: { choice: 'yes' } } });
+    yes.disabled = no.disabled = false;
+  } }, T('Hə'));
+  return h('div', { class: 'recommendation-review' }, h('p', {}, T('Bu tövsiyə olunur. Razısınızmı?')),
+    h('div', { class: 'tree-edit-actions' }, yes, no));
+}
+
+function shortRow(i) {
+  const view = kv(i.label, i.value, i.swatches);
+  const tag = sourceTag(i.source);
+  if (tag) view.append(tag);
+  return h('div', { class: 'summary-item' }, editableView(i, view), recommendationReview(i));
+}
+
+function longRow(i) {
+  const view = h('li', { class: 'summary-item' }, i.req ? String(i.value) : `${i.label}: ${i.value}`);
+  for (const node of [sourceTag(i.source), recommendationReview(i)]) {
+    if (node) view.append(node);
+  }
+  return editableView(i, view);
+}
+
+function labelledModules(modules) {
+  return modules.length ? h('ul', { class: 'tree-module-labels' }, modules.map((mod) =>
+    h('li', {}, mod.title, sourceTag(mod.source)))) : null;
+}
 
 function summaryPageContent(p) {
   if (editingKey === 'p:' + p.id) {
@@ -656,7 +714,8 @@ function summaryPageContent(p) {
       }));
   }
   const line = pageContentLine(p);
-  return h('span', { class: 'page-content-row' }, line || h('span', { class: 'tree-modules' }, T('Məzmun: dəqiqləşdirilməyib')), editBtn('p:' + p.id));
+  return h('span', { class: 'page-content-row' }, line || h('span', { class: 'tree-modules' }, T('Məzmun: dəqiqləşdirilməyib')),
+    sourceTag(p.content_source), editBtn('p:' + p.id));
 }
 
 const HEX6 = /^#[0-9A-Fa-f]{6}$/;
@@ -686,9 +745,9 @@ function renderSummary(tz) {
       const contents = tz.page_tree.map((p) => h('li', { class: 'tree-item' },
         h('div', { class: 'tree-item-text' },
           h('span', { class: 'tree-item-title' }, icon('fa-regular fa-file-lines'), p.name,
-            p.kind === 'custom' ? h('span', { class: 'tree-badge' }, T('əl ilə qiymətləndirilməlidir')) : null),
-          h('span', { class: 'tree-modules' }, [p.purpose, p.modules.map((m) => m.title).join(', ')].filter(Boolean).join(' · ')),
-          summaryPageContent(p))));
+            p.kind === 'custom' ? h('span', { class: 'tree-badge' }, T('əl ilə qiymətləndirilməlidir')) : null, sourceTag(p.source)),
+          p.purpose ? h('span', { class: 'tree-modules' }, p.purpose) : null,
+          labelledModules(p.modules), summaryPageContent(p))));
       const siteFeatures = s.items.filter((item) => !item.page_id).map(longRow);
       body = h('div', {}, h('ul', { class: 'tree-list' }, contents),
         siteFeatures.length ? h('ul', { class: 'plain' }, siteFeatures) : null);

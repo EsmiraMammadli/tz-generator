@@ -239,11 +239,14 @@ def edit_answers(sid: str, body: AnswersIn, d: Session = Depends(db.get_db)):
     row = get_row(sid, d)
     if row.status != "active":
         raise err(409, "session_confirmed")
-    if not (body.fields or body.page_content or body.open):
+    if not (body.fields or body.page_content or body.open or body.recommendations):
         raise err(422, "nothing_to_update")
     state = load(row)
     before = state.pending_slot
     notes, rejected, dropped = engine.apply_answers(state, body.fields, body.page_content, body.open)
+    reviewed, invalid_reviews = tz_builder.apply_recommendation_answers(state, body.recommendations)
+    notes += reviewed
+    rejected += invalid_reviews
     if not notes and rejected:  # heç nə qəbul olunmayıb: dəyişiklik yoxdur
         raise err(422, "invalid_value", rejected=rejected)
     res = engine.after_answers(state, notes, dropped, before)

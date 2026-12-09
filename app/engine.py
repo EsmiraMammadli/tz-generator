@@ -24,10 +24,9 @@ def question_for(slot: str, state: TZState) -> tuple[str, list[str], bool]:
         return t("final_q"), [t("chip_summary")], False
     if slot == "structure":
         svc = rules.service_of(state)
-        sq = catalog.service_cfg("structure_question", svc)
         label = rules.get(state, "site_type", "sayt")
         tpl = catalog.template(rules.structure_key(state) or "") or {}
-        chips = [sq["chip_ok"]]
+        chips = [t("recommend_yes"), t("recommend_no")]
         for mid in tpl.get("suggest", []):
             if not rules.has_module(state, mid):
                 chips.append(t("add_chip", title=catalog.module_title(mid)))
@@ -35,9 +34,9 @@ def question_for(slot: str, state: TZState) -> tuple[str, list[str], bool]:
             if not rules.find_page(state, sp["name"]):
                 chips.append(t("add_chip_page", title=sp["name"]))
         if state.structure_shown:  # təkrar: qısa sual
-            text = t("struct_again", ok=sq["chip_ok"])
+            text = t("struct_again")
         else:
-            text = sq["text"].format(site_type=label)
+            text = t("structure_recommendation", site_type=label) if svc == "website" else t("struct_again")
             state.structure_shown = True
         return text, chips[:4], True
     if slot.startswith("page:"):
@@ -127,11 +126,27 @@ def start(state: TZState) -> TurnResult:
 
 
 # ---------- strukturun dəyişdirilməsi ----------
+def _structure_contents(state: TZState) -> tuple:
+    pages = tuple((page.id, page.name, page.purpose, tuple(m.type for m in page.modules))
+                  for page in state.structure.pages)
+    return pages, tuple(m.type for m in state.structure.global_features)
+
+
+def _mark_user_modules(modules: list, types: list[str]) -> list[str]:
+    marked = []
+    for mod in modules:
+        if mod.type in types and mod.source != "user":
+            mod.source = "user"
+            marked.append(mod.type)
+    return marked
+
+
 def apply_page_ops(state: TZState, ops: list[PageOp], missing: list[str] | None = None) -> list[str]:
     """Səhifə/modul əməliyyatları. Kataloqda olmayan hər şey custom tələbə çevrilir. Qeydlər qaytarır.
     `missing` verilibsə: silinməsi/adı dəyişməsi istənən, amma strukturda tapılmayan səhifələrin adları ora yazılır."""
     set_lang(state.language)
     notes: list[str] = []
+    original = _structure_contents(state)
     for op in ops:
         name = op.name.strip()
         if not name:
@@ -142,11 +157,27 @@ def apply_page_ops(state: TZState, ops: list[PageOp], missing: list[str] | None 
         mods = [] if non_web else [m for m in op.module_types if catalog.module(m)]
         unknown = [] if non_web else [m for m in op.module_types if not catalog.module(m)]
         if op.op == "add":
-            if rules.find_page(state, name):  # eyni/bənzər səhifə artıq var
+            page = rules.find_page(state, name)
+            if page and catalog.fold(page.name) == catalog.fold(name):
+                if page.source != "user":
+                    page.source = "user"
+                    notes.append(t("note_page_requested", name=page.name))
+                for marked in _mark_user_modules(page.modules, mods):
+                    notes.append(t("note_module_requested", title=catalog.module_title(marked)))
+                for mid in mods:
+                    if not any(mod.type == mid for mod in page.modules):
+                        page.modules.append(rules.make_module(mid, "user"))
+                        notes.append(t("note_module_added", title=catalog.module_title(mid)))
                 continue
             if not mods and not unknown and not non_web:
                 mid = catalog.match_module(name)
                 mods = [mid] if mid else []
+            if mods and not op.purpose and not unknown and all(rules.has_module(state, mid) for mid in mods):
+                for marked in _mark_user_modules(list(rules.all_modules(state)), mods):
+                    notes.append(t("note_module_requested", title=catalog.module_title(marked)))
+                continue
+            if page:
+                continue  # eyni səhifənin alternativ adı
             if mods == ["newsletter"] and not op.purpose and not unknown:
                 if not rules.has_module(state, "newsletter"):
                     state.structure.global_features.append(rules.make_module("newsletter", "user"))
@@ -191,9 +222,13 @@ def apply_page_ops(state: TZState, ops: list[PageOp], missing: list[str] | None 
             holder = page.modules if page else state.structure.global_features
             if op.op == "add_module":
                 for m in mods:
-                    if not any(x.type == m for x in holder):
+                    existing = next((item for item in holder if item.type == m), None)
+                    if existing is None:
                         holder.append(rules.make_module(m, "user"))
                         notes.append(t("note_module_added", title=catalog.module_title(m)))
+                    elif existing.source != "user":
+                        existing.source = "user"
+                        notes.append(t("note_module_requested", title=catalog.module_title(m)))
                 for u in unknown:
                     rules.add_custom(state, u, "", page=page.name if page else None)
             else:
@@ -201,6 +236,8 @@ def apply_page_ops(state: TZState, ops: list[PageOp], missing: list[str] | None 
                 holder[:] = [x for x in holder if x.type not in mods]
                 if len(holder) != before:
                     notes.append(t("note_module_removed"))
+    if original != _structure_contents(state):
+        state.structure_confirmed = False
     return notes
 
 
@@ -248,6 +285,9 @@ def _on_service_change(state: TZState, old_service) -> None:
     if old_service not in (None, new_service):  # əvvəlki xidmətin strukturu yeni xidmətə aid deyil
         state.structure.pages, state.structure.global_features = [], []
         state.custom_items, state.structure_confirmed, state.structure_shown = [], False, False
+        state.recommendation_answers.clear()
+        if new_service != "website":
+            state.technical_choices.clear()
     if key and not state.structure.pages:
         rules.apply_template(state, key)
 
@@ -413,7 +453,6 @@ def apply_extraction(state: TZState, slot: str, text: str, ext: Extraction) -> b
             ext.answer = (ext.answer.strip() + "\n" + warn).strip()
             changed = changed or bool(notes)
         if notes:
-            state.structure_confirmed = False
             changed = True
         elif missing:
             changed = True  # cavab verildi (nəyin tapılmadığı deyiləcək), eyni sual təkrarlanmasın
@@ -470,7 +509,7 @@ def _deterministic(state: TZState, slot: str, text: str) -> Extraction | None:
             return Extraction(skip_rest=True)
         if rules.is_later(txt):  # «sonra göndərərəm»: məzmun deyil, «sonra» deməkdir
             return Extraction(skip=True, skip_rest=rules.is_later_all(txt))
-    if slot == "structure" and txt == cfg["structure_question"]["chip_ok"]:
+    if slot == "structure" and txt in (cfg["structure_question"]["chip_ok"], t("recommend_yes")):
         return Extraction(structure_confirmed=True)
     if slot == "structure":
         tpl = catalog.template(rules.structure_key(state) or "") or {}
@@ -638,6 +677,13 @@ def process_turn(state: TZState, text: str, extractor: Extractor) -> TurnResult:
     if stale_slot:
         return _finish(state, Extraction(ack=t("page_details_saved")), True)
     slot = state.pending_slot or rules.next_slot(state)
+    if slot == "structure" and catalog.fold(text) in {"yox", "xeyr", "no", "нет"}:
+        return TurnResult(reply=t("structure_alternative"), show_tree=True, why=why_for(slot, state))
+    choices = rules.explicit_technical_choices(text)
+    if (choices and rules.service_of(state) == "website" and not slot.startswith(("page:", "custom:"))
+            and all(rules.explicit_technical_choices(line) for line in text.splitlines() if line.strip())):
+        state.technical_choices.update(choices)
+        return _finish(state, Extraction(ack=t("technical_choice_saved")), True)
     ext = _deterministic(state, slot, text)
     if ext is None and slot.startswith("page:"):
         target = rules.find_page_by_id(state, slot.split(":", 1)[1])
@@ -669,6 +715,9 @@ def process_turn(state: TZState, text: str, extractor: Extractor) -> TurnResult:
         return _handle_unknown(state, slot)
     first_pass = slot == "field:service" and rules.service_of(state) is None
     changed = apply_extraction(state, slot, text, ext)
+    if choices and not slot.startswith(("page:", "custom:")) and rules.service_of(state) == "website":
+        state.technical_choices.update(choices)
+        changed = True
     if first_pass and rules.service_of(state) and len(text.strip()) >= 50 and llm_mode() == "litellm":
         changed |= _second_pass(state, text, extractor, ext)
     if first_pass and rules.service_of(state) and len(text.strip()) >= 50:
@@ -762,8 +811,6 @@ def after_answers(state: TZState, notes: list[str], dropped: list[str], before: 
 def after_edit(state: TZState, notes: list[str]) -> TurnResult:
     """UI-dakı səhifə ağacı düymələrindən (əlavə/sil/dəyiş) sonra: state-i yenilə və növbəti sualı ver."""
     set_lang(state.language)
-    if notes:
-        state.structure_confirmed = False
     rules.ensure_requirements(state)
     ack = t("after_edit_ok", notes="; ".join(notes)) if notes else t("after_edit_none")
     return _finish(state, Extraction(ack=ack), bool(notes))

@@ -2,6 +2,7 @@
 LLM heç vaxt qiymət və ya saat yazmır: hamısı burada və data/modules.yaml-dan gəlir."""
 from __future__ import annotations
 
+import hashlib
 import math
 import re
 from typing import Any, Iterable, Optional
@@ -396,7 +397,7 @@ def field_applicable(fid: str, state: TZState) -> bool:
         return False
     if fid != "service" and not _service_ok(f, state):
         return False
-    if f.get("needs_smtp") and not config.SMTP_HOST:
+    if f.get("needs_email") and not config.email_transport():
         return False  # server e-poçt göndərə bilmirsə «sənədi e-poçtla göndərək?» sualı verilmir (boş vəd olmasın)
     when = f.get("when")
     if not when:
@@ -425,20 +426,95 @@ def autofill(state: TZState) -> None:
 
 
 # ---------- törəmə tələblər ----------
-def _dedupe(items: list[str]) -> list[str]:
-    seen, out = set(), []
-    for i in items:
-        if i not in seen:
-            seen.add(i)
-            out.append(i)
-    return out
+REQUIREMENT_GROUPS = ("tech", "functional", "security")
+
+
+def structure_source(state: TZState, source: Source) -> Source:
+    if source == "template" and state.structure_confirmed:
+        return "confirmed"
+    return "standard" if source == "calculated" else source
+
+
+_TECH_LABELS = {
+    "platforma": "platform", "platform": "platform", "платформа": "platform",
+    "verilenler bazasi": "database", "database": "database", "база данных": "database",
+    "hostinq": "hosting", "hosting": "hosting", "хостинг": "hosting",
+}
+
+
+def explicit_technical_choices(text: str) -> dict[str, str]:
+    """Record labelled technology choices without interpreting other answers as preferences."""
+    choices = {}
+    for line in text.strip().splitlines():
+        label, sep, value = line.partition(":")
+        key = _TECH_LABELS.get(catalog.fold(label))
+        value = value.strip()
+        if sep and key and 0 < len(value) <= 200 and "?" not in value:
+            choices[key] = value
+    return choices
+
+
+_MODULE_MENTIONS = {
+    "banner": ("banner", "banneri", "bannerlər", "slayder", "slayderi", "slider", "баннер", "слайдер"),
+    "testimonials": ("müştəri rəyləri", "müştəri reaksiyaları", "customer reviews", "отзывы клиентов"),
+    "search": ("axtarış çubuğu", "axtarış xanası", "search bar", "строка поиска"),
+    "cart": ("səbət", "shopping cart", "корзина"),
+    "newsletter": ("xəbər bülleteni abunəliyi", "newsletter subscription", "подписка на рассылку"),
+    "payment": ("onlayn ödəniş", "online payment", "онлайн оплата"),
+    "contact_form": ("müraciət forması", "əlaqə forması", "contact form", "форма связи"),
+    "user_account": ("istifadəçi hesabı", "şəxsi kabinet", "customer account", "личный кабинет"),
+    "blog": ("bloq", "blog", "блог"),
+}
+
+
+def module_source(state: TZState, mod: Module, page: Page | None = None) -> Source:
+    if mod.source == "user":
+        return "user"
+    if mod.type == "multilingual" and (field := state.fields.get("languages")) and field.source == "user":
+        return "user"
+    aliases = _MODULE_MENTIONS.get(mod.type, ())
+    if mod.kind == "standard" and aliases:
+        contents = [page.content] if page else [p.content for p in state.structure.pages]
+        for content in contents:
+            clauses = re.split(r"[.!,;\n]|(?<=\?)", content)
+            for clause in clauses:
+                folded = catalog.fold(clause)
+                if "?" in clause or not folded or is_negative(clause) or any(
+                    word in folded.split() for word in ("olmasin", "olmayacaq", "yoxdur", "yox", "optional", "без")
+                ):
+                    continue
+                if any(re.search(rf"(?<!\w){re.escape(catalog.fold(alias))}(?!\w)", folded) for alias in aliases):
+                    return "user"
+    return structure_source(state, mod.source)
+
+
+def _requirement_result(entries: dict, platform: str | None = None, why: str = "",
+                        platform_variant: str = "") -> dict:
+    return {**{group: list(entries[group]) for group in REQUIREMENT_GROUPS}, "entries": entries,
+            "platform": platform, "platform_why": why, "platform_variant": platform_variant}
+
+
+def _add_requirement(bucket: dict, text: str, source: Source, recommendation_id: str = "") -> None:
+    weight = {"standard": 1, "template": 0, "confirmed": 2, "user": 3}
+    current = bucket.get(text)
+    if current is None or weight.get(source, 0) > weight.get(current["source"], 0):
+        bucket[text] = {"source": source, "recommendation_id": recommendation_id}
 
 
 def derive_service(state: TZState, svc: str) -> dict:
-    """Veb-saytdan başqa xidmətlər: yalnız standart tövsiyələr (modules.yaml: service_requirements). Qiymət/müddət yoxdur."""
     cfg = catalog.service_requirements().get(svc, {})
-    return {"tech": _dedupe(list(cfg.get("tech", []))), "functional": _dedupe(list(cfg.get("functional", []))),
-            "security": _dedupe(list(cfg.get("security", []))), "platform": None, "platform_why": ""}
+    canonical = catalog.service_requirements("az").get(svc, {})
+    entries = {group: {} for group in REQUIREMENT_GROUPS}
+    for group in REQUIREMENT_GROUPS:
+        for text, original in zip(cfg.get(group, []), canonical.get(group, [])):
+            if isinstance(text, dict):
+                _add_requirement(entries[group], text["text"], "template", f"{svc}:{text['id']}")
+                continue
+            reviewable = group != "security" and svc not in {"email", "support", "payment"}
+            key = hashlib.sha256(original.encode("utf-8")).hexdigest()[:16] if reviewable else ""
+            _add_requirement(entries[group], text, "template" if reviewable else "standard",
+                             f"{svc}:{group}:{key}" if reviewable else "")
+    return _requirement_result(entries)
 
 
 def relocalize(state: TZState, new_lang: str) -> None:
@@ -462,39 +538,50 @@ def derive(state: TZState) -> dict:
     if svc not in (None, "website"):
         return derive_service(state, svc)
     base = catalog.base_requirements()
-    tech, func, sec = list(base["tech"]), list(base["functional"]), list(base["security"])
-    for m in all_modules(state):
-        meta = catalog.module(m.type) if m.kind == "standard" else None
-        eff = (meta or {}).get("effects", {})
-        tech += eff.get("tech", [])
-        func += eff.get("functional", [])
-        sec += eff.get("security", [])
-        if meta:
-            func.append(i18n.t("module_prefix", title=meta["title"]))
-    # müştərinin cavablarından törəyən tələblər (domen/hostinq, redesign, analitika)
-    dh = option_value(state, "domain_hosting")
-    if dh in ("both", "domain", "hosting", "none"):
-        tech.append(i18n.t(f"req_domain_{dh}"))
+    entries = {group: {} for group in REQUIREMENT_GROUPS}
+    for group in REQUIREMENT_GROUPS:
+        for item in base[group]:
+            if isinstance(item, dict):
+                name = item["id"]
+                selected = state.technical_choices.get(name)
+                if selected:
+                    _add_requirement(entries[group], i18n.t(f"chosen_{name}", value=selected), "user")
+                else:
+                    _add_requirement(entries[group], item["text"], "template", f"website:{name}")
+            else:
+                source = "user" if group == "functional" and item == base["functional"][0] and option_value(state, "manage_mode") == "self" else "standard"
+                _add_requirement(entries[group], item, source)
+    page_modules = [(module, page) for page in state.structure.pages for module in page.modules]
+    page_modules.extend((module, None) for module in state.structure.global_features)
+    for mod, page in page_modules:
+        meta = catalog.module(mod.type) if mod.kind == "standard" else None
+        if not meta:
+            continue
+        for group in REQUIREMENT_GROUPS:
+            for text in meta.get("effects", {}).get(group, []):
+                _add_requirement(entries[group], text, "standard")
+        _add_requirement(entries["functional"], i18n.t("module_prefix", title=meta["title"]),
+                         module_source(state, mod, page))
+    domain = option_value(state, "domain_hosting")
+    if domain in ("both", "domain", "hosting", "none"):
+        _add_requirement(entries["tech"], i18n.t(f"req_domain_{domain}"), "standard")
     if option_value(state, "existing_site") == "redesign":
-        tech.append(i18n.t("req_redesign"))
-    acfg = catalog.analytics_requirements()
-    ans = get(state, "seo_analytics")
-    aopt = option_value(state, "seo_analytics")
-    if aopt in acfg:
-        func += acfg[aopt]
-    elif ans:  # sərbəst cavab: müştərinin sözləri olduğu kimi
-        func.append(i18n.t("req_analytics_custom", value=ans))
-    elif "seo_analytics" not in state.skipped:  # sual hələ verilməyib: əvvəlki standart
-        func += acfg.get("default", [])
+        _add_requirement(entries["tech"], i18n.t("req_redesign"), "standard")
+    analytics = catalog.analytics_requirements()
+    answer = get(state, "seo_analytics")
+    option = option_value(state, "seo_analytics")
+    if option in analytics:
+        for text in analytics[option]:
+            _add_requirement(entries["functional"], text, state.fields["seo_analytics"].source)
+    elif answer:
+        _add_requirement(entries["functional"], i18n.t("req_analytics_custom", value=answer), state.fields["seo_analytics"].source)
+    elif "seo_analytics" not in state.skipped:
+        for text in analytics.get("default", []):
+            _add_requirement(entries["functional"], text, "template", "website:analytics")
     heavy = catalog.heavy_modules()
-    has_heavy = any(m.type in heavy for m in all_modules(state))
-    has_custom = bool(state.custom_items)
-    if has_heavy or has_custom:
-        platform, why = i18n.t("platform_laravel"), i18n.t("why_heavy")
-    else:
-        platform, why = i18n.t("platform_wp"), i18n.t("why_wp")
-    return {"tech": _dedupe(tech), "functional": _dedupe(func), "security": _dedupe(sec),
-            "platform": platform, "platform_why": why}
+    if any(m.type in heavy for m in all_modules(state)) or state.custom_items:
+        return _requirement_result(entries, i18n.t("platform_laravel"), i18n.t("why_heavy"), "custom")
+    return _requirement_result(entries, i18n.t("platform_wp"), i18n.t("why_wp"), "standard")
 
 
 # ---------- büdcə və vaxt ----------

@@ -39,8 +39,18 @@ SMTP_USER = os.getenv("SMTP_USER", "")
 SMTP_PASSWORD = os.getenv("SMTP_PASSWORD", "")
 SMTP_FROM = os.getenv("SMTP_FROM", "")
 SMTP_TLS = os.getenv("SMTP_TLS", "1") != "0"
+RESEND_API_KEY = os.getenv("RESEND_API_KEY", "").strip()
+RESEND_FROM = os.getenv("RESEND_FROM", "").strip()
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
+
+def email_transport() -> str | None:
+    if RESEND_API_KEY and RESEND_FROM:
+        return "resend"
+    if SMTP_HOST.strip():
+        return "smtp"
+    return None
+
 
 # LiteLLM model adları tez-tez dəyişir: rəsmi sənədlərdən yoxlayın.
 # Hər model öz provayderinin açarını tələb edir; açarı olmayan modellər avtomatik atlanır.

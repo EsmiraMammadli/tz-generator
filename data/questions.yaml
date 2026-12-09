@@ -1303,7 +1303,7 @@ fields:
     section: 6
     services: all
     skippable: false
-    needs_smtp: true
+    needs_email: true
     label: {az: Sənədin göndəriləcəyi e-poçt, en: E-mail to send the document to, ru: E-mail для отправки документа}
     type: email
     required: false

@@ -122,8 +122,8 @@ def base_requirements() -> dict:
     return _modules_file()["base_requirements"]
 
 
-def service_requirements() -> dict:
-    return _modules_file().get("service_requirements", {})
+def service_requirements(lang: Optional[str] = None) -> dict:
+    return _modules_file_l(lang or i18n.cur()).get("service_requirements", {})
 
 
 def heavy_modules() -> set[str]:

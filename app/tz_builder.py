@@ -5,7 +5,7 @@ from datetime import date
 from typing import Any
 
 from . import catalog, config, i18n, rules
-from .schemas import TZState
+from .schemas import RecommendationAnswer, TZState
 
 
 def sections_titles(service: str | None = None) -> dict[int, str]:
@@ -54,7 +54,8 @@ def _field_items(state: TZState, sec: int) -> list[dict]:
         if fid in state.fields:
             fv = state.fields[fid]
             sw = rules.parse_hex_colors(str(fv.value)) if fid == "brand_colors" else None
-            items.append(_item(f["label"], fv.value, fv.source, swatches=sw, **extra))
+            source = "standard" if fv.source == "template" and f.get("ask") is False else fv.source
+            items.append(_item(f["label"], fv.value, source, swatches=sw, **extra))
         elif fid in state.skipped:
             items.append(_item(f["label"], i18n.t("unspecified"), "open", **extra))
     return items
@@ -64,10 +65,11 @@ def page_tree(state: TZState) -> list[dict]:
     out = []
     for p in state.structure.pages:
         out.append({
-            "id": p.id, "name": p.name, "sub": False, "kind": p.kind, "purpose": p.purpose, "source": p.source,
+            "id": p.id, "name": p.name, "sub": False, "kind": p.kind, "purpose": p.purpose, "source": rules.structure_source(state, p.source),
             "content": p.content, "content_status": p.content_status,
+            "content_source": "user" if p.content_status == "answered" and p.content else None,
             "modules": [{"type": m.type, "title": (m.description if m.kind == "custom" else catalog.module_title(m.type)),
-                         "source": m.source, "custom": m.kind == "custom"} for m in p.modules],
+                         "source": rules.module_source(state, m, p), "custom": m.kind == "custom"} for m in p.modules],
         })
     return out
 
@@ -90,16 +92,44 @@ def _status(state: TZState, sec: int) -> str:
 
 
 def _section_source(items: list[dict]) -> str:
-    srcs = {i["source"] for i in items}
-    if not srcs:
-        return "none"  # hələ məlumat yoxdur: UI etiket göstərmir
-    if "open" in srcs:
-        return "open"  # bu bölmədə müştərinin dəqiqləşdirməli olduğu məlumat var
-    if srcs == {"user"}:
-        return "user"
-    if "inferred" in srcs:  # yalnız köhnə sessiyalar
-        return "inferred"
-    return "calculated" if "calculated" in srcs and "user" not in srcs else "template"
+    sources = {item["source"] for item in items}
+    if not sources:
+        return "none"
+    return next(iter(sources)) if len(sources) == 1 else "mixed"
+
+
+def _recommended_item(state: TZState, label: str, value: str, key: str, req: bool = False) -> dict:
+    item = _item(label, value, "template", req=req)
+    item["recommendation_id"] = key
+    decision = state.recommendation_answers.get(key)
+    if decision:
+        item["recommendation_choice"] = decision.choice
+        if decision.choice == "yes":
+            item["source"] = "confirmed"
+        else:
+            item["source"], item["value"] = "user", decision.alternative
+    return item
+
+
+def apply_recommendation_answers(state: TZState, decisions: dict[str, RecommendationAnswer]) -> tuple[list[str], list[str]]:
+    if not decisions:
+        return [], []
+    options = {item["recommendation_id"]: item for section in build_tz(state)["sections"]
+               for item in section["items"] if item.get("recommendation_id")}
+    updated, rejected = [], []
+    for key, answer in decisions.items():
+        item = options.get(key)
+        if not item or (answer.choice == "no" and not answer.alternative.strip()):
+            rejected.append(item["label"] if item else key)
+            continue
+        if key == "website:analytics":
+            value = item["value"].partition(":")[2].strip() if answer.choice == "yes" else answer.alternative.strip()
+            rules.set_field(state, "seo_analytics", value, "confirmed" if answer.choice == "yes" else "user")
+        else:
+            state.recommendation_answers[key] = RecommendationAnswer(
+                choice=answer.choice, alternative=answer.alternative.strip() if answer.choice == "no" else "")
+        updated.append(item["label"])
+    return updated, rejected
 
 
 def progress(state: TZState) -> int:
@@ -128,7 +158,7 @@ def build_tz(state: TZState) -> dict:
     svc = rules.service_of(state)
     SECTIONS = sections_titles(svc)
     # xidmət hələ məlum deyilsə heç bir tövsiyə göstərilmir (boş layihədə «PHP (Laravel)...» çıxmasın)
-    d = rules.derive(state) if svc else {"tech": [], "functional": [], "security": [], "platform": None, "platform_why": ""}
+    d = rules.derive(state) if svc else {"entries": {}, "platform": None}
     est = rules.estimate(state)
     show_est = config.SHOW_ESTIMATES and svc in (None, "website")
     warnings = rules.check_contradictions(state)
@@ -136,7 +166,15 @@ def build_tz(state: TZState) -> dict:
 
     # 2: platforma
     if d["platform"]:
-        sections[2].insert(0, _item(i18n.t("platform_label"), f"{d['platform']}. {d['platform_why']}", "calculated"))
+        if selected := state.technical_choices.get("platform"):
+            platform = _item(i18n.t("platform_chosen_label"), selected, "user")
+        else:
+            platform = _recommended_item(state, i18n.t("platform_label"),
+                                         f"{d['platform']}. {d['platform_why']}",
+                                         f"website:platform:{d['platform_variant']}")
+            if platform["source"] != "template":
+                platform["label"] = i18n.t("platform_chosen_label")
+        sections[2].insert(0, platform)
     # 4: brend bələdçisi (PDF) sahə deyil, yüklənmiş fayldır
     guides = [f.filename for f in state.files if f.kind == "guide"]
     if guides:
@@ -145,27 +183,32 @@ def build_tz(state: TZState) -> dict:
     for p in state.structure.pages:
         mods = ", ".join(m.description if m.kind == "custom" else catalog.module_title(m.type) for m in p.modules)
         tag = i18n.t("tag_manual") if any(m.kind == "custom" for m in p.modules) else ""
-        content = f" {i18n.t('content_line', text=p.content)}" if p.content_status == "answered" and p.content else ""
         mods_txt = i18n.t("modules_line", mods=mods or "—") if (mods or svc in (None, "website")) else ""
-        body = ((f"{p.purpose}. " if p.purpose else "") + mods_txt + tag + content).strip()
+        body = ((f"{p.purpose}. " if p.purpose else "") + mods_txt + tag).strip()
         sections[3].append(_item(p.name, body,
-                                 "open" if p.content_status == "open" else p.source,
+                                 "open" if p.content_status == "open" else rules.structure_source(state, p.source),
                                  page_id=p.id, editable=True, input_type="page_content"))
+        if p.content_status == "answered" and p.content:
+            sections[3].append(_item(i18n.t("page_content_label", name=p.name), p.content, "user",
+                                     page_id=p.id, input_type="page_content"))
     for m in state.structure.global_features:
         title = m.description if m.kind == "custom" else catalog.module_title(m.type)
-        sections[3].append(_item(i18n.t("global_feature"), title, m.source))
+        sections[3].append(_item(i18n.t("global_feature"), title, rules.module_source(state, m)))
     # 5, 6, 7: törəmə tələblər
     rq = i18n.t("req_label")
-    sections[5] += [_item(rq, x, "template", req=True) for x in d["tech"]]
-    sections[6] += [_item(rq, x, "template", req=True) for x in d["functional"]]
-    sections[7] += [_item(rq, x, "template", req=True) for x in d["security"]]
+    for number, group in zip((5, 6, 7), rules.REQUIREMENT_GROUPS):
+        for text, meta in d["entries"].get(group, {}).items():
+            key = meta["recommendation_id"]
+            item = (_recommended_item(state, rq, text, key, req=True) if key
+                    else _item(rq, text, meta["source"], req=True))
+            sections[number].append(item)
     # 8: çatdırılma (hesablama yalnız SHOW_ESTIMATES=1 olanda; əks halda yalnız müştərinin istədiyi müddət)
     if show_est and state.structure.pages:
         lo, hi = est["weeks_range"]
         sections[8].append(_item(i18n.t("est_duration"), i18n.t("weeks_range", lo=lo, hi=hi) + (i18n.t("custom_not_included") if est["has_custom"] else ""), "calculated"))
         for ph in est["phases"]:
             sections[8].append(_item(ph["phase"], i18n.t("work_days", n=ph["days"]), "calculated"))
-        sections[8].append(_item(i18n.t("first_demo"), i18n.t("first_demo_val"), "template"))
+        sections[8].append(_item(i18n.t("first_demo"), i18n.t("first_demo_val"), "standard"))
     # 9: əlavələr
     if state.fields.get("brand_assets") and rules.option_value(state, "brand_assets") in ("none", "logo", "colors"):
         sections[9].append(_item(i18n.t("brand_note_label"), i18n.t("brand_note"), "calculated"))
@@ -174,11 +217,11 @@ def build_tz(state: TZState) -> dict:
         extra = i18n.t("extra_cost") if est["has_custom"] else ""
         sections[10].append(_item(i18n.t("est_total"), i18n.t("est_total_val", lo=int(est["cost_min"]), hi=int(est["cost_max"]), h=est["total_hours"], extra=extra), "calculated"))
         for pp in est["payment_plan"]:
-            sections[10].append(_item(i18n.t("payment_plan_label"), f"{pp['label']}: {pp['pct']}%", "template"))
+            sections[10].append(_item(i18n.t("payment_plan_label"), f"{pp['label']}: {pp['pct']}%", "calculated"))
 
     if svc is None:  # xidmət məlum deyil: şablon defoltları (məs. «Cihaz uyğunluğu») göstərilmir
         for n in sections:
-            sections[n] = [i for i in sections[n] if i["source"] not in ("template", "calculated")]
+            sections[n] = [i for i in sections[n] if i["source"] not in ("template", "calculated", "standard")]
     out_sections = []
     shown = 0
     for n, title in SECTIONS.items():

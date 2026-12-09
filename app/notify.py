@@ -1,4 +1,4 @@
-"""Təsdiqlənmiş TZ bildirişi: e-poçt (SMTP, DOCX əlavə ilə) və/və ya Telegram.
+"""Təsdiqlənmiş TZ bildirişi: e-poçt (Resend və ya SMTP, DOCX əlavə ilə) və/və ya Telegram.
 
 Heç vaxt istisna atmır: bildiriş uğursuz olarsa müştərinin təsdiqi pozulmur, yalnız log yazılır.
 Mətn agentliyin özü üçündür (Azərbaycan dilində); müştərinin TZ dili ayrıca qeyd olunur.
@@ -6,6 +6,7 @@ Telegram tokeni və SMTP parolu loglara düşmür.
 """
 from __future__ import annotations
 
+import base64
 import logging
 import re
 import smtplib
@@ -24,7 +25,7 @@ DOCX_MIME = ("application", "vnd.openxmlformats-officedocument.wordprocessingml.
 
 
 def enabled() -> dict:
-    return {"email": bool(config.NOTIFY_EMAIL and config.SMTP_HOST),
+    return {"email": bool(config.NOTIFY_EMAIL.strip() and config.email_transport()),
             "telegram": bool(config.TELEGRAM_BOT_TOKEN and config.TELEGRAM_CHAT_ID)}
 
 
@@ -35,7 +36,7 @@ def _one_line(s: str, limit: int = 120) -> str:
 
 
 def _redact(text: str) -> str:
-    for secret in (config.TELEGRAM_BOT_TOKEN, config.SMTP_PASSWORD):
+    for secret in (config.TELEGRAM_BOT_TOKEN, config.SMTP_PASSWORD, config.RESEND_API_KEY):
         if secret:
             text = text.replace(secret, "***")
     return text
@@ -59,7 +60,7 @@ def build_text(tz: dict, sid: str) -> str:
         f"Telefon: {_one_line(_field(tz, 'client_phone') or '—')}",
     ]
     if client_email_of(tz):
-        lines.append(f"Müştərinin e-poçtu (sənəd ona da göndərildi): {client_email_of(tz)}")
+        lines.append(f"Müştərinin e-poçtu: {client_email_of(tz)}")
     if _field(tz, "contact_email"):
         lines.append(f"Saytın müraciət e-poçtu: {_one_line(_field(tz, 'contact_email'))}")
     if b.get("cost_min") is not None:
@@ -74,12 +75,38 @@ def build_text(tz: dict, sid: str) -> str:
     return "\n".join(lines)
 
 
+def _send_resend(subject: str, text: str, recipients: list[str], attachment: tuple[str, bytes] | None,
+                 reply_to: str | None) -> None:
+    payload: dict = {"from": config.RESEND_FROM, "to": recipients, "subject": subject, "text": text}
+    if reply_to:
+        payload["reply_to"] = reply_to
+    if attachment:
+        filename, data = attachment
+        payload["attachments"] = [{"filename": filename, "content": base64.b64encode(data).decode("ascii")}]
+    response = httpx.post(
+        "https://api.resend.com/emails",
+        headers={"Authorization": f"Bearer {config.RESEND_API_KEY}"},
+        json=payload,
+        timeout=15,
+    )
+    response.raise_for_status()
+
+
 def send_email(subject: str, text: str, attachment: tuple[str, bytes] | None = None,
                to: str | None = None, reply_to: str | None = None) -> None:
+    transport = config.email_transport()
+    recipients = [address.strip() for address in (to or config.NOTIFY_EMAIL).split(",") if address.strip()]
+    if not transport or not recipients:
+        raise ValueError("Mail transport or recipient is missing")
+    subject = _one_line(subject)
+    if transport == "resend":
+        _send_resend(subject, text, recipients, attachment, reply_to)
+        return
+
     msg = EmailMessage()
-    msg["Subject"] = _one_line(subject)
-    msg["From"] = config.SMTP_FROM or config.SMTP_USER or config.NOTIFY_EMAIL or config.AGENCY_EMAIL
-    msg["To"] = to or ", ".join(a.strip() for a in config.NOTIFY_EMAIL.split(",") if a.strip())
+    msg["Subject"] = subject
+    msg["From"] = config.SMTP_FROM or config.SMTP_USER or config.NOTIFY_EMAIL.split(",")[0].strip() or config.AGENCY_EMAIL
+    msg["To"] = ", ".join(recipients)
     if reply_to:
         msg["Reply-To"] = reply_to
     msg.set_content(text)
@@ -88,9 +115,9 @@ def send_email(subject: str, text: str, attachment: tuple[str, bytes] | None = N
         msg.add_attachment(data, maintype=DOCX_MIME[0], subtype=DOCX_MIME[1], filename=name)
     ctx = ssl.create_default_context()
     if config.SMTP_PORT == 465:
-        smtp = smtplib.SMTP_SSL(config.SMTP_HOST, config.SMTP_PORT, timeout=15, context=ctx)
+        smtp = smtplib.SMTP_SSL(config.SMTP_HOST.strip(), config.SMTP_PORT, timeout=15, context=ctx)
     else:
-        smtp = smtplib.SMTP(config.SMTP_HOST, config.SMTP_PORT, timeout=15)
+        smtp = smtplib.SMTP(config.SMTP_HOST.strip(), config.SMTP_PORT, timeout=15)
     with smtp:
         if config.SMTP_PORT != 465 and config.SMTP_TLS:
             smtp.starttls(context=ctx)
@@ -126,10 +153,6 @@ def client_email_of(tz: dict) -> str:
     return v if EMAIL_RE.match(v) and not re.search(r"[\x00-\x1f\x7f,;]", v) else ""
 
 
-def client_mail_enabled() -> bool:
-    return bool(config.SMTP_HOST)
-
-
 def send_client_copy(tz: dict, attachment: tuple[str, bytes] | None) -> None:
     lang = tz.get("language") if tz.get("language") in CLIENT_MAIL else "az"
     subject, body = CLIENT_MAIL[lang]
@@ -142,9 +165,13 @@ def send_client_copy(tz: dict, attachment: tuple[str, bytes] | None) -> None:
 def notify_confirmed(tz: dict, docx_path: Path | str | None, sid: str) -> dict:
     """Hər kanal ayrıca yoxlanılır: biri çökərsə digəri yenə göndərilir. Nəticə: off | ok | failed."""
     on = enabled()
+    transport = config.email_transport()
     out = {"email": "off", "telegram": "off", "client": "off"}
-    to_client = bool(client_email_of(tz)) and client_mail_enabled()
+    has_client_address = bool(client_email_of(tz))
+    to_client = has_client_address and bool(transport)
+    context = {"sid": sid, "mail_transport": transport or "off", "client_recipient_present": has_client_address}
     if not (on["email"] or on["telegram"] or to_client):
+        log.info("notify_done", extra={"ctx": {**context, **out}})
         return out
     attachment = None
     try:
@@ -164,11 +191,14 @@ def notify_confirmed(tz: dict, docx_path: Path | str | None, sid: str) -> dict:
         if not (to_client if channel == "client" else on[channel]):
             continue
         try:
+            if channel == "client" and attachment is None:
+                raise FileNotFoundError("DOCX attachment unavailable")
             send()
             out[channel] = "ok"
         except Exception as e:  # noqa: BLE001 - heç vaxt təsdiqi pozmasın
             out[channel] = "failed"
             log.error("notify_failed", extra={"ctx": {"channel": channel, "sid": sid,
+                                                      "mail_transport": transport or "off",
                                                       "error": f"{type(e).__name__}: {_redact(str(e))[:200]}"}})
-    log.info("notify_done", extra={"ctx": {"sid": sid, **out}})
+    log.info("notify_done", extra={"ctx": {**context, **out}})
     return out

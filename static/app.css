@@ -1239,3 +1239,13 @@
       border:0;border-radius:99px;background:transparent;color:var(--text-muted);cursor:pointer;font:600 11px var(--font-family);transition:var(--transition)}
     .project-del:hover{color:var(--status-error);background:var(--status-error-bg)}
     .project-del.armed{color:#fff;background:#dc2626}
+
+    .summary-item .source-tag, .tree-item .source-tag { margin-inline-start: 8px; }
+    .source-tag.confirmed { background: var(--status-success-bg); color: var(--status-success); }
+    .source-tag.standard, .source-tag.mixed { background: rgba(255,255,255,.10); color: var(--text-muted); }
+    .recommendation-review { margin: 8px 0; padding: 10px; border: 1px solid var(--border-color); border-radius: var(--radius-sm); }
+    .recommendation-review p { margin: 0 0 8px; }
+    .recommendation-review .edit-input { width: 100%; }
+    .review-change { margin-inline-start: 8px; margin-bottom: 6px; }
+    .tree-module-labels { margin: 4px 0; padding: 0; list-style: none; font-size: 12px; color: var(--text-muted); }
+    .tree-module-labels li { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px; }
