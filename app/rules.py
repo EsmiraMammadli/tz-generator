@@ -397,7 +397,7 @@ def field_applicable(fid: str, state: TZState) -> bool:
         return False
     if fid != "service" and not _service_ok(f, state):
         return False
-    if f.get("needs_email") and not config.email_transport():
+    if f.get("needs_email") and not (config.CLIENT_EMAIL_COPY and config.email_transport()):
         return False  # server e-poçt göndərə bilmirsə «sənədi e-poçtla göndərək?» sualı verilmir (boş vəd olmasın)
     when = f.get("when")
     if not when:

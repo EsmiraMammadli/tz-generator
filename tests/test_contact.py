@@ -118,12 +118,24 @@ def _run(client, answers):
     return sid, last
 
 
+def test_client_email_question_is_off_by_default_even_with_mail_configured(client, monkeypatch):
+    """MVP: müştəridən e-poçt soruşulmur və ona mail getmir (CLIENT_EMAIL_COPY=1 olmadıqca)."""
+    monkeypatch.setattr(rules.config, "SMTP_HOST", "smtp.test")
+    monkeypatch.setattr(rules.config, "CLIENT_EMAIL_COPY", False)
+    assert "client_email" not in rules.applicable_fields(TZState(language="az"))
+    from app import notify
+    monkeypatch.setattr(notify, "send_email", lambda *a, **k: (_ for _ in ()).throw(AssertionError("müştəriyə mail getməməlidir")), raising=True)
+    tz = {"project_name": "X", "sections": [{"items": [{"field_id": "client_email", "value": "musteri@example.com"}]}]}
+    assert notify.notify_confirmed(tz, None, "sid-mvp")["client"] == "off"
+
+
 def test_client_email_question_hidden_without_smtp(client, monkeypatch):
     monkeypatch.setattr(rules.config, "SMTP_HOST", "")
     assert "client_email" not in rules.applicable_fields(TZState(language="az"))
 
 
 def test_client_gets_docx_by_email(client, monkeypatch):
+    monkeypatch.setattr(rules.config, "CLIENT_EMAIL_COPY", True)
     _configure(monkeypatch, telegram=False)
     sid, last = _run(client, _answers_with_client_email("musteri@example.com"))
     assert last["ready_for_summary"]
@@ -146,6 +158,7 @@ def test_client_declines_email_sends_nothing_to_client(client, monkeypatch):
 
 
 def test_client_mail_works_without_agency_notify_email(client, monkeypatch):
+    monkeypatch.setattr(rules.config, "CLIENT_EMAIL_COPY", True)
     _configure(monkeypatch, telegram=False)
     monkeypatch.setattr(rules.config, "NOTIFY_EMAIL", "")  # agentlik bildirişi söndürülüb, SMTP qalır
     sid, _ = _run(client, _answers_with_client_email("musteri@example.com"))

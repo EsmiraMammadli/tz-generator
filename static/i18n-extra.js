@@ -1,6 +1,8 @@
 /* 166 Tech: yeni interfeys mətnlərinin tərcüməsi (açar = Azərbaycan mətni). i18n.js bunu əsas lüğətə birləşdirir. */
 window.I18N_EXTRA = {
   en: {
+    'Müraciətiniz developerə göndərilmişdir. Tezliklə sizinlə əlaqə saxlanılacaq. TZ-ni aşağıdakı düymələrlə yükləyə bilərsiniz.': 'Your request has been sent to the developer. We will contact you soon. You can download the specification with the buttons below.',
+    'Müraciətiniz qeydə alındı, lakin developerə bildiriş göndərmək alınmadı. TZ-ni aşağıdakı düymələrlə yükləyin; komandamız müraciəti sistemdən görəcək.': 'Your request was recorded, but we could not notify the developer. Download the specification with the buttons below; our team will see the request in the system.',
     'Yeni layihə': 'New project',
     'Əvvəlki layihələr': 'Previous projects',
     'Kömək və dəstək': 'Help and support',
@@ -43,6 +45,8 @@ window.I18N_EXTRA = {
     'Seçimi dəyiş': 'Change decision',
   },
   ru: {
+    'Müraciətiniz developerə göndərilmişdir. Tezliklə sizinlə əlaqə saxlanılacaq. TZ-ni aşağıdakı düymələrlə yükləyə bilərsiniz.': 'Ваша заявка отправлена разработчику. Мы скоро свяжемся с вами. Вы можете скачать ТЗ кнопками ниже.',
+    'Müraciətiniz qeydə alındı, lakin developerə bildiriş göndərmək alınmadı. TZ-ni aşağıdakı düymələrlə yükləyin; komandamız müraciəti sistemdən görəcək.': 'Заявка записана, но уведомить разработчика не удалось. Скачайте ТЗ кнопками ниже; наша команда увидит заявку в системе.',
     'Yeni layihə': 'Новый проект',
     'Əvvəlki layihələr': 'Предыдущие проекты',
     'Kömək və dəstək': 'Помощь и поддержка',

@@ -141,7 +141,7 @@ def overview(d: Session = Depends(db.get_db)):
         "llm": {"mode": llm.llm_mode(), "models": list(config.LLM_MODELS), "prompt": config.PROMPT_VERSION,
                 "stats": llm.STATS.snapshot(),
                 "note": "Say prosesdaxilidir və serveri yenidən başlayanda sıfırlanır."},
-        "system": {"db": db.backend(), "notify": notify.enabled(), "retention_days": config.RETENTION_DAYS},
+        "system": {"db": db.backend(), "notify": notify.enabled(), "notify_last": dict(notify.LAST), "mail_via": config.email_transport() or "off", "retention_days": config.RETENTION_DAYS},
     }
 
 

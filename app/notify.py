@@ -24,6 +24,16 @@ log = logging.getLogger("tz.notify")
 DOCX_MIME = ("application", "vnd.openxmlformats-officedocument.wordprocessingml.document")
 
 
+STATUS: dict = {}  # sid -> {"state": "pending|done", "client": off|ok|failed, ...}: müştəriyə «mail getdi/getmədi» göstərmək üçün
+LAST: dict = {}  # son bildirişin nəticəsi/xətası (admin üçün; prosesdaxilidir)
+
+
+def set_status(sid: str, value: dict) -> None:
+    STATUS[sid] = value
+    while len(STATUS) > 500:  # yaddaş böyüməsin
+        STATUS.pop(next(iter(STATUS)))
+
+
 def enabled() -> dict:
     return {"email": bool(config.NOTIFY_EMAIL.strip() and config.email_transport()),
             "telegram": bool(config.TELEGRAM_BOT_TOKEN and config.TELEGRAM_CHAT_ID)}
@@ -168,9 +178,13 @@ def notify_confirmed(tz: dict, docx_path: Path | str | None, sid: str) -> dict:
     transport = config.email_transport()
     out = {"email": "off", "telegram": "off", "client": "off"}
     has_client_address = bool(client_email_of(tz))
-    to_client = has_client_address and bool(transport)
+    to_client = has_client_address and bool(transport) and config.CLIENT_EMAIL_COPY
     context = {"sid": sid, "mail_transport": transport or "off", "client_recipient_present": has_client_address}
     if not (on["email"] or on["telegram"] or to_client):
+        LAST["error"] = ("mail söndürülüb: " + ("müştəri e-poçtu verilməyib/yanlışdır" if not has_client_address else "")
+                         + (" · " if not has_client_address and not transport else "")
+                         + ("mail yolu yoxdur (SMTP_HOST və ya RESEND_API_KEY+RESEND_FROM)" if not transport else "")).strip(" ·")
+        set_status(sid, {"state": "done", **out})
         log.info("notify_done", extra={"ctx": {**context, **out}})
         return out
     attachment = None
@@ -197,8 +211,13 @@ def notify_confirmed(tz: dict, docx_path: Path | str | None, sid: str) -> dict:
             out[channel] = "ok"
         except Exception as e:  # noqa: BLE001 - heç vaxt təsdiqi pozmasın
             out[channel] = "failed"
+            LAST["error"] = f"{channel}: {type(e).__name__}: {_redact(str(e))[:160]}"
             log.error("notify_failed", extra={"ctx": {"channel": channel, "sid": sid,
                                                       "mail_transport": transport or "off",
                                                       "error": f"{type(e).__name__}: {_redact(str(e))[:200]}"}})
+    LAST.update({"result": dict(out), "sid": sid[:8], "transport": transport or "off", "client_address": has_client_address})
+    if "failed" not in out.values():
+        LAST.pop("error", None)
+    set_status(sid, {"state": "done", **out})
     log.info("notify_done", extra={"ctx": {**context, **out}})
     return out

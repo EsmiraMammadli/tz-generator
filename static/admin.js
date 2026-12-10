@@ -148,8 +148,12 @@
     ov.appendChild(c3);
 
     var n = o.system.notify;
-    ov.appendChild(card(T.system)).appendChild(h("div", null, T.db + ": " + o.system.db + " · " + T.notify + ": e-mail " +
-      (n.email ? "✓" : "✗") + ", Telegram " + (n.telegram ? "✓" : "✗")));
+    var sc = ov.appendChild(card(T.system));
+    sc.appendChild(h("div", null, T.db + ": " + o.system.db + " · " + T.notify + ": e-mail " +
+      (n.email ? "✓" : "✗") + " (" + (o.system.mail_via || "?") + "), Telegram " + (n.telegram ? "✓" : "✗")));
+    var nl = o.system.notify_last || {};
+    if (nl.error) sc.appendChild(h("div", null, "Son bildiriş xətası: " + nl.error));
+    else if (nl.result) sc.appendChild(h("div", null, "Son bildiriş (" + nl.sid + "): " + JSON.stringify(nl.result)));
   }
 
   // ---------- sessiya siyahısı ----------

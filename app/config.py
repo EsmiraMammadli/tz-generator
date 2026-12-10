@@ -44,6 +44,11 @@ RESEND_FROM = os.getenv("RESEND_FROM", "").strip()
 TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")
 TELEGRAM_CHAT_ID = os.getenv("TELEGRAM_CHAT_ID", "")
 
+# MVP: sənəd müştərinin e-poçtuna GÖNDƏRİLMİR (yalnız developerə bildiriş). Müştəri nüsxəsi lazım olsa CLIENT_EMAIL_COPY=1 yazın
+# (verilmiş domen təsdiqi olan Resend və ya işləyən SMTP lazımdır).
+CLIENT_EMAIL_COPY = os.getenv("CLIENT_EMAIL_COPY", "") == "1"
+
+
 def email_transport() -> str | None:
     if RESEND_API_KEY and RESEND_FROM:
         return "resend"

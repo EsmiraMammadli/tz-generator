@@ -132,6 +132,7 @@ def test_open_questions_listed_in_message(client, monkeypatch):
 
 
 def test_resend_delivers_both_docx_copies_without_smtp(client, monkeypatch):
+    monkeypatch.setattr(config, "CLIENT_EMAIL_COPY", True)
     _configure(monkeypatch, email=False, telegram=False)
     monkeypatch.setattr(config, "RESEND_API_KEY", "re_test_key")
     monkeypatch.setattr(config, "RESEND_FROM", "166 Tech <tz@agency.test>")
@@ -167,6 +168,7 @@ def test_resend_delivers_both_docx_copies_without_smtp(client, monkeypatch):
 
 
 def test_resend_failure_is_logged_and_never_retried_as_smtp(tmp_path, monkeypatch, caplog):
+    monkeypatch.setattr(config, "CLIENT_EMAIL_COPY", True)
     _configure(monkeypatch, telegram=False)
     key = "re_dummy_private_key"
     monkeypatch.setattr(config, "RESEND_API_KEY", key)

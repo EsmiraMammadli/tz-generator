@@ -213,6 +213,14 @@ def get_state(sid: str, d: Session = Depends(db.get_db)):
     }
 
 
+@app.get("/sessions/{sid}/mail-status")
+def mail_status(sid: str, d: Session = Depends(db.get_db)):
+    """Təsdiqdən sonra müştəriyə: sənəd e-poçtu getdimi? (yalnız müştəri nüsxəsi; agentlik məlumatı yox)"""
+    get_row(sid, d)
+    st = notify.STATUS.get(sid) or {}
+    return {"state": st.get("state", "unknown"), "client": st.get("client", "off"), "email": st.get("email", "off")}
+
+
 @app.get("/sessions/{sid}/summary")
 def get_summary(sid: str, d: Session = Depends(db.get_db)):
     return tz_builder.build_tz(load(get_row(sid, d)))
@@ -379,6 +387,7 @@ def confirm(sid: str, background: BackgroundTasks, d: Session = Depends(db.get_d
     d.add(TZVersionRow(session_id=sid, version=version, json_snapshot=tz, file_path=str(path)))
     row.status = "confirmed"
     save(d, row, state)
+    notify.set_status(sid, {"state": "pending"})
     background.add_task(notify.notify_confirmed, tz, path, sid)  # cavabdan sonra; uğursuzluq təsdiqi pozmur
     return {"status": "ready", "version": version, "summary": tz}
 

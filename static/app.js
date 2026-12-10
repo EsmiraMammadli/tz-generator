@@ -982,6 +982,7 @@ el.confirmBtn.addEventListener('click', async () => {
     State.summary = res.summary;
     renderPreview(res.summary);
     navigateTo('result');
+    pollMailStatus(State.sessionId);
   } catch (err) {
     handleApiError(err, () => el.confirmBtn.click());
   } finally {
@@ -989,6 +990,27 @@ el.confirmBtn.addEventListener('click', async () => {
     el.confirmBtn.replaceChildren(icon('fa-solid fa-check'), T(' Təsdiq et və TZ yarat'));
   }
 });
+
+/* Təsdiqdən sonra: sənəd e-poçtu getdimi? (arxa planda göndərilir, nəticə bir neçə saniyəyə hazır olur) */
+async function pollMailStatus(sid) {
+  const card = document.querySelector('.download-card');
+  if (!card || !card.parentElement) return;
+  let box = document.getElementById('mail-status');
+  if (!box) { box = h('div', { id: 'mail-status', class: 'edit-notice' }); card.parentElement.insertBefore(box, card); }
+  box.className = 'edit-notice'; box.textContent = '';
+  for (let i = 0; i < 20; i++) {
+    let st = null;
+    try { st = await json(request('GET', `/sessions/${sid}/mail-status`)); } catch (e) { return; }
+    if (State.sessionId !== sid) return;
+    if (st.state === 'done') {
+      if (st.email === 'ok') { box.className = 'edit-notice'; box.textContent = T('Müraciətiniz developerə göndərilmişdir. Tezliklə sizinlə əlaqə saxlanılacaq. TZ-ni aşağıdakı düymələrlə yükləyə bilərsiniz.'); }
+      else if (st.email === 'failed') { box.className = 'edit-notice warn'; box.textContent = T('Müraciətiniz qeydə alındı, lakin developerə bildiriş göndərmək alınmadı. TZ-ni aşağıdakı düymələrlə yükləyin; komandamız müraciəti sistemdən görəcək.'); }
+      else box.remove();
+      return;
+    }
+    await new Promise((r) => setTimeout(r, 1500));
+  }
+}
 
 async function doDownload(fmt, btn) {
   hideError();
