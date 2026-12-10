@@ -1,7 +1,7 @@
 # AI Project Brief Generator
 
 An AI-powered consultant that talks with a customer about their digital project and produces a professional
-**Technical Specification (TZ)** as DOCX and PDF. Built for [166 Tech](https://166tech.az/).
+**Technical Specification (TZ)** as DOCX and PDF.
 
 The customer describes the idea in their own words (Azerbaijani, English or Russian). The assistant works out which
 service is needed, asks one question at a time, remembers every answer, and finally lets the customer review, edit,
