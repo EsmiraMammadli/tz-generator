@@ -994,22 +994,26 @@ el.confirmBtn.addEventListener('click', async () => {
 /* Təsdiqdən sonra: sənəd e-poçtu getdimi? (arxa planda göndərilir, nəticə bir neçə saniyəyə hazır olur) */
 async function pollMailStatus(sid) {
   const card = document.querySelector('.download-card');
-  if (!card || !card.parentElement) return;
+  const grid = card && (card.closest('.download-grid') || card.parentElement);   // grid-in İÇİNƏ yox, ÜSTÜNƏ qoyulur
+  if (!grid || !grid.parentElement) return;
   let box = document.getElementById('mail-status');
-  if (!box) { box = h('div', { id: 'mail-status', class: 'edit-notice' }); card.parentElement.insertBefore(box, card); }
+  if (!box) { box = h('div', { id: 'mail-status', class: 'edit-notice' }); grid.parentElement.insertBefore(box, grid); }
   box.className = 'edit-notice'; box.textContent = '';
   for (let i = 0; i < 20; i++) {
     let st = null;
-    try { st = await json(request('GET', `/sessions/${sid}/mail-status`)); } catch (e) { return; }
+    try { st = await json(request('GET', `/sessions/${sid}/mail-status`)); } catch (e) {
+      box.textContent = T('Müraciətiniz qeydə alındı. TZ-ni aşağıdakı düymələrlə yükləyə bilərsiniz.'); return;   // status endpoint-i yoxdursa da müştəri boş qalmasın
+    }
     if (State.sessionId !== sid) return;
     if (st.state === 'done') {
       if (st.email === 'ok') { box.className = 'edit-notice'; box.textContent = T('Müraciətiniz developerə göndərilmişdir. Tezliklə sizinlə əlaqə saxlanılacaq. TZ-ni aşağıdakı düymələrlə yükləyə bilərsiniz.'); }
       else if (st.email === 'failed') { box.className = 'edit-notice warn'; box.textContent = T('Müraciətiniz qeydə alındı, lakin developerə bildiriş göndərmək alınmadı. TZ-ni aşağıdakı düymələrlə yükləyin; komandamız müraciəti sistemdən görəcək.'); }
-      else box.remove();
+      else box.textContent = T('Müraciətiniz qeydə alındı. TZ-ni aşağıdakı düymələrlə yükləyə bilərsiniz.');
       return;
     }
     await new Promise((r) => setTimeout(r, 1500));
   }
+  box.textContent = T('Müraciətiniz qeydə alındı. TZ-ni aşağıdakı düymələrlə yükləyə bilərsiniz.');
 }
 
 async function doDownload(fmt, btn) {
