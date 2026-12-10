@@ -32,6 +32,13 @@ confirm and download the document.
   generation date and a status column: *client-provided*, *recommendation* or *open question*.
 - **Sessions.** Create, restore, list and delete projects. Expired sessions are handled gracefully.
 - **Premium UI.** Landing page, full-screen chat with sidebar, mobile drawer, dark/orange design system.
+- **Contact details with validation.** Name, phone and (optionally) the site's contact data are asked separately and
+  checked by type (a phone must look like a phone, a name must look like a name). Greetings, placeholder numbers such as
+  `0000000000` and "ask the developer" are never stored as an answer. Only the site's own contact details and address may
+  be postponed ("I will send later"); they are then recorded as open questions.
+- **Developer notification.** When the customer confirms, the team receives an e-mail (DOCX attached) and/or a Telegram
+  message. The customer sees on the result screen whether the request reached the developer, and downloads the
+  documents there.
 - **Admin panel** at `/admin`: view submissions, conversations and generated documents, download or delete them.
 - **Honest AI status.** If no LLM key is configured, the UI shows a clear warning and the chat falls back to simple rules.
 
@@ -112,7 +119,7 @@ All settings are environment variables (see `.env.example`). Never commit `.env`
 | `RATE_LIMIT_PER_MIN` | Per-IP request limit. |
 | `RETENTION_DAYS` | Automatic cleanup of old sessions. |
 | `TRUST_PROXY` | Set to `1` behind a reverse proxy (Railway, Render, Fly). |
-| `NOTIFY_EMAIL`, `RESEND_API_KEY`, `RESEND_FROM`, `SMTP_*`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Notifications after the customer confirms the document. |
+| `NOTIFY_EMAIL`, `RESEND_API_KEY`, `RESEND_FROM`, `SMTP_*`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`, `CLIENT_EMAIL_COPY` | Notifications after the customer confirms the document. See *Notifications and e-mail*. |
 | `AGENCY_NAME`, `AGENCY_TAGLINE`, `AGENCY_SITE`, `AGENCY_PHONE`, `AGENCY_EMAIL`, `AGENCY_COLOR`, `AGENCY_LOGO_PATH` | Document header. Defaults are 166 Tech. |
 | `SHOW_ESTIMATES` | `1` shows the sample hours / price / weeks calculation for websites. **Default off**, see below. |
 
@@ -122,11 +129,38 @@ Generate a good admin token:
 python -c "import secrets; print(secrets.token_urlsafe(32))"
 ```
 
-### Email delivery
+### Notifications and e-mail
 
-On Railway Free, Trial or Hobby, use the Resend HTTPS API. In the application service variables, set `RESEND_API_KEY` and `RESEND_FROM`. Use a sender at a verified domain for customer delivery. If both Resend settings are present, the application uses Resend. Otherwise it uses SMTP when `SMTP_HOST` is configured. `NOTIFY_EMAIL` optionally sends a copy to the team.
+The current (MVP) behavior is **developer-only**: after the customer presses *Confirm*, the team gets one message with a
+summary and the DOCX attached. The customer is **not** asked for an e-mail address and receives nothing by mail; they
+download DOCX/PDF on the result screen, which also shows *"Your request has been sent to the developer"* (or a warning if
+the notification failed; the request is saved and visible in `/admin` either way).
 
-The chat asks for the customer's delivery address when email is configured. Choose an address and confirm a new test document. In Deploy Logs, search for `notify_done` and `notify_failed`. A channel status of `ok` means the provider accepted the request. An existing confirmed document can still be downloaded from its result page.
+| Variable | Meaning |
+|---|---|
+| `NOTIFY_EMAIL` | Where the team notification goes (comma-separated list allowed). **Required** for e-mail. |
+| `RESEND_API_KEY` + `RESEND_FROM` | Send through the Resend HTTPS API. **Both** must be set, otherwise Resend is ignored. |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `SMTP_TLS` | Classic SMTP (e.g. Gmail with an App Password, no spaces). Used when Resend is not configured. |
+| `TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID` | Optional Telegram notification. |
+| `CLIENT_EMAIL_COPY` | `1` re-enables the customer e-mail question and sends the customer a copy. Default off. |
+
+Choosing a transport:
+
+- **Railway Free / Trial / Hobby block outgoing SMTP ports**, so Gmail SMTP will time out there. Use Resend (HTTPS).
+- **Resend without a verified domain** works only for testing: use `RESEND_FROM=onboarding@resend.dev`, and Resend will
+  deliver only to the e-mail address of the Resend account. Set `NOTIFY_EMAIL` to that address. To send to arbitrary
+  customers (`CLIENT_EMAIL_COPY=1`), verify a domain in Resend and use a sender on it.
+- If both Resend and SMTP are configured, Resend wins.
+
+How to check delivery:
+
+1. Confirm a test project.
+2. `/admin` → **System** shows the transport (`resend` / `smtp` / `off`) and the last notification result or error.
+3. Deploy logs contain `notify_done` (with `email`, `telegram`, `client` = `ok` / `failed` / `off`) and `notify_failed`
+   with the error (secrets are redacted).
+4. Delivery status for the current session: `GET /sessions/{id}/mail-status`.
+
+The status is kept in memory and resets on restart. Failures never block the confirmation.
 
 ### About price and timeline estimates
 
@@ -162,6 +196,7 @@ After editing YAML, run the tests: one of them checks that every question exists
 | `POST /sessions/{id}/page-ops` | Add, remove or rename pages / modules / screens |
 | `POST /sessions/{id}/files`, `/logo` | Upload attachments |
 | `POST /sessions/{id}/confirm` | Confirm the specification |
+| `GET /sessions/{id}/mail-status` | Whether the team notification was sent (`pending` / `done`, `email` = `ok` / `failed` / `off`) |
 | `GET /sessions/{id}/download?format=docx\|pdf\|assets` | Download documents |
 | `DELETE /sessions/{id}` | Delete all project data |
 | `GET /api/config` | Public config (AI status, services); contains no secrets |
@@ -223,6 +258,21 @@ On hosting platforms (Railway, Render, Fly, etc.):
   `storage/` lives) or use PostgreSQL through `DATABASE_URL`.
 - Auto-deploy usually tracks `main`; changes on other branches deploy only after merging.
 
+## Troubleshooting
+
+| Symptom | Likely cause and fix |
+|---|---|
+| A removed model (e.g. `gemini-2.5-flash-lite`) still shows in `/admin` | `LLM_MODELS` is set in the environment (Railway Variables or `.env`) and overrides the defaults in `app/config.py`. Edit or delete that variable. |
+| Defaults such as `AGENCY_NAME` are ignored | An **empty** variable (`AGENCY_NAME=`) overrides the default with an empty string. Remove the line instead of leaving it empty. |
+| `/admin` returns 404 | `ADMIN_TOKEN` is missing or shorter than 16 characters. |
+| Admin shows no sessions, but the chat lists projects | The chat's project list lives in the browser (`localStorage`). The server was started with another database file: a relative `DATABASE_URL` such as `sqlite:///./storage/app.db` depends on the folder you start from. Remove the variable to use the default (`<project>/storage/app.db`), start from the project folder and keep a single server on the port. |
+| Projects disappear after a deploy | SQLite inside the container is not persistent. Use PostgreSQL (`DATABASE_URL`) or a volume. |
+| No notification e-mail | Open `/admin` → **System** for the transport and the last error. On Railway Free/Hobby use Resend; with SMTP check the App Password (no spaces) and `SMTP_USER`. |
+| Resend returns 403 | The sender domain is not verified; use `onboarding@resend.dev` and the account's own address as `NOTIFY_EMAIL` while testing. |
+| New CSS/JS does not appear after a deploy | Hard refresh (`Ctrl+Shift+R`); the browser caches `/static`. |
+| `git add .` lists your whole home folder | A stray `.git` exists in a parent directory. Run `git rev-parse --show-toplevel`; if it is not the project, clone the repository into a clean folder and work there. |
+| "Unexpected error" in the chat | Look at the deploy logs for the request at that time. LLM providers sometimes answer 503; the engine then falls back to the next model and finally to the rule-based extractor. |
+
 ## Security notes
 
 - Customer messages are treated as untrusted input. The prompt tells the model to ignore instructions inside them,
@@ -236,6 +286,10 @@ On hosting platforms (Railway, Render, Fly, etc.):
 ## Known limitations
 
 - The "previous projects" list is stored in the customer's browser (there are no customer accounts).
+- By default the customer receives no e-mail (see `CLIENT_EMAIL_COPY`). The delivery status shown to the customer is
+  kept in memory and works with a single application instance.
+- Pages and modules mentioned in the very first message are not added to the suggested structure automatically; the
+  customer can add them in the structure step.
 - The admin panel views, downloads and deletes submissions. Editing questions, services and modules is done in the
   YAML files and requires a redeploy.
 - Document sections follow a fixed 10-section layout (renumbered per service), not a custom 14-section structure.
