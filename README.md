@@ -6,6 +6,8 @@ An AI-powered consultant that talks with a customer about their digital project 
 The customer describes the idea in their own words (Azerbaijani, English or Russian). The assistant works out which
 service is needed, asks one question at a time, remembers every answer, and finally lets the customer review, edit,
 confirm and download the document.
+**Live demo:** [tz-generator-production.up.railway.app](https://tz-generator-production.up.railway.app)
+
 
 > The assistant never invents requirements, prices or deadlines. Anything the customer did not say is recorded as an
 > **open question**, and recommendations are clearly separated from what the customer actually stated.
